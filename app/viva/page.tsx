@@ -36,6 +36,18 @@ function parseLanguage(val: string | null): VivaLanguage {
   return 'en-US';
 }
 
+function sanitizeLabel(value: string | null | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, 120) : fallback;
+}
+
+function clampNumber(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
 function VivaPageContent() {
   const searchParams = useSearchParams();
 
@@ -59,16 +71,26 @@ function VivaPageContent() {
           : (handoff.useMockApi ?? DEFAULT_CONFIG.useMockApi);
 
     return {
-      subject: searchParams.get('subject') ?? handoff.subject ?? DEFAULT_CONFIG.subject,
-      topic: searchParams.get('topic') ?? handoff.topic ?? DEFAULT_CONFIG.topic,
+      subject: sanitizeLabel(searchParams.get('subject') ?? handoff.subject, DEFAULT_CONFIG.subject),
+      topic: sanitizeLabel(searchParams.get('topic') ?? handoff.topic, DEFAULT_CONFIG.topic),
       mode: searchParams.get('mode')
         ? parseMode(searchParams.get('mode'))
         : (handoff.mode ?? DEFAULT_CONFIG.mode),
       difficulty: searchParams.get('difficulty')
         ? parseDifficulty(searchParams.get('difficulty'))
         : (handoff.difficulty ?? DEFAULT_CONFIG.difficulty),
-      totalQuestions: Number(searchParams.get('questions')) || handoff.totalQuestions || DEFAULT_CONFIG.totalQuestions,
-      timeLimitSeconds: Number(searchParams.get('time')) || handoff.timeLimitSeconds || DEFAULT_CONFIG.timeLimitSeconds,
+      totalQuestions: clampNumber(
+        Number(searchParams.get('questions')) || Number(handoff.totalQuestions),
+        1,
+        20,
+        DEFAULT_CONFIG.totalQuestions
+      ),
+      timeLimitSeconds: clampNumber(
+        Number(searchParams.get('time')) || Number(handoff.timeLimitSeconds),
+        60,
+        3600,
+        DEFAULT_CONFIG.timeLimitSeconds
+      ),
       language: searchParams.get('lang')
         ? parseLanguage(searchParams.get('lang'))
         : (handoff.language ?? DEFAULT_CONFIG.language),

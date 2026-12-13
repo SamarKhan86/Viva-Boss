@@ -45,23 +45,25 @@ export function QuestionStage({
             )}
             {question.isSimulated && (
               <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                SIMULATED
+                [Simulated]
               </span>
             )}
           </div>
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={question.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-          >
-            <p className="text-lg font-medium leading-relaxed text-zinc-100">{question.text}</p>
-          </motion.div>
-        </AnimatePresence>
+        <div className="min-h-[64px]">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={question.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2 }}
+            >
+              <p className="text-lg font-medium leading-relaxed text-zinc-100">{question.text}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
         <div className="mt-4 border-t border-zinc-800 pt-3">
           <AudioNarratorControls

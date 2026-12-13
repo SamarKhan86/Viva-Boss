@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   finishVivaSession,
+  sanitizeReportUrl,
   skipVivaQuestion,
   startVivaSession,
   submitVivaAnswer,
@@ -119,5 +120,12 @@ describe('vivaApi & mock adapter', () => {
     );
 
     expect(res.feedback).toBeNull();
+  });
+
+  it('sanitizes report redirect URLs to prevent open redirects', () => {
+    expect(sanitizeReportUrl('/report/abc-123', 'abc-123')).toBe('/report/abc-123');
+    expect(sanitizeReportUrl('https://evil.example/phish', 'abc-123')).toBe('/report/abc-123');
+    expect(sanitizeReportUrl('javascript:alert(1)', 'abc-123')).toBe('/report/abc-123');
+    expect(sanitizeReportUrl('//evil.example', 'abc-123')).toBe('/report/abc-123');
   });
 });

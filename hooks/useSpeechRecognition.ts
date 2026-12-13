@@ -107,7 +107,11 @@ export function useSpeechRecognition({
       try {
         instance.stop();
       } catch {
-        // Ignore stop errors if already stopped
+        try {
+          instance.abort();
+        } catch {
+          // Ignore stop/abort errors if already stopped
+        }
       }
     }
     setIsListening(false);
@@ -236,6 +240,7 @@ export function useSpeechRecognition({
       };
 
       recognition.onend = () => {
+        recognitionRef.current = null;
         setIsListening(false);
         setInterimTranscript('');
       };

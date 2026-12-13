@@ -77,6 +77,7 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
           subject={viva.config.subject}
           topic={viva.config.topic}
           mode={viva.config.mode}
+          onModeChange={viva.setMode}
           currentQuestionNumber={currentQuestionNumber}
           totalQuestions={viva.config.totalQuestions}
           difficulty={viva.currentQuestion?.difficulty ?? viva.config.difficulty}

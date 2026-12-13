@@ -9,6 +9,7 @@ import {
 } from '@/lib/voice/sessionStorage';
 import {
   finishVivaSession,
+  sanitizeReportUrl,
   skipVivaQuestion,
   startVivaSession,
   submitVivaAnswer,
@@ -20,6 +21,7 @@ import type {
   VivaFeedback,
   VivaHistoryItem,
   VivaLanguage,
+  VivaMode,
   VivaQuestion,
 } from '@/types/viva';
 import { useSpeechRecognition } from './useSpeechRecognition';
@@ -36,6 +38,7 @@ export interface UseVivaSessionResult {
   setAnswerDraft: (text: string) => void;
   language: VivaLanguage;
   setLanguage: (lang: VivaLanguage) => void;
+  setMode: (mode: VivaMode) => void;
   remainingSeconds: number;
   elapsedSeconds: number;
   isSimulatedMode: boolean;
@@ -94,6 +97,11 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     },
   });
 
+  const stopListening = speechRecognition.stopListening;
+  const resetTranscript = speechRecognition.resetTranscript;
+  const speakText = speechSynthesis.speak;
+  const stopSpeaking = speechSynthesis.stop;
+
   // Sync listening state cleanly with examState when mic is active and AI is not speaking
   useEffect(() => {
     if (speechRecognition.isListening && !speechSynthesis.isSpeaking && !isSubmitting) {
@@ -106,11 +114,18 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   const narrateQuestion = useCallback(
     (questionText: string) => {
       // Echo-prevention interlock: always stop microphone before narrating
-      speechRecognition.stopListening();
-      void speechSynthesis.speak(questionText);
+      stopListening();
+      void speakText(questionText);
     },
-    [speechRecognition, speechSynthesis]
+    [speakText, stopListening]
   );
+
+  const setMode = useCallback((nextMode: VivaMode) => {
+    setConfig((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
+    if (nextMode === 'exam') {
+      setLatestFeedback(null);
+    }
+  }, []);
 
   // Restore session after accidental refresh
   useEffect(() => {
@@ -178,7 +193,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         );
         setExamState('completed');
         clearSessionSnapshot();
-        const reportPath = result.reportUrl ?? `/report/${encodeURIComponent(activeSessionId)}`;
+        const reportPath = sanitizeReportUrl(result.reportUrl, activeSessionId);
         router.push(reportPath);
       } catch (err) {
         const message =
@@ -460,8 +475,8 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   // Stop microphone and speech playback when leaving the page or unmounting
   useEffect(() => {
     const handleLeave = () => {
-      speechRecognition.stopListening();
-      speechSynthesis.stop();
+      stopListening();
+      stopSpeaking();
     };
 
     window.addEventListener('pagehide', handleLeave);
@@ -469,7 +484,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
       window.removeEventListener('pagehide', handleLeave);
       handleLeave();
     };
-  }, [speechRecognition, speechSynthesis]);
+  }, [stopListening, stopSpeaking]);
 
   return {
     sessionId,
@@ -482,6 +497,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     setAnswerDraft,
     language,
     setLanguage,
+    setMode,
     remainingSeconds,
     elapsedSeconds,
     isSimulatedMode,

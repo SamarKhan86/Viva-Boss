@@ -27,19 +27,42 @@ export class VivaApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 15000;
+
+export function sanitizeReportUrl(reportUrl: string | undefined, sessionId: string): string {
+  const fallback = `/report/${encodeURIComponent(sessionId)}`;
+  if (!reportUrl) {
+    return fallback;
+  }
+  const trimmed = reportUrl.trim();
+  if (trimmed.startsWith('/report/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 async function postJson<TRequest, TResponse>(url: string, body: TRequest): Promise<TResponse> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   let response: Response;
   try {
     response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
     throw new VivaApiError(
-      'Unable to reach the Viva Boss server. Check your connection or switch to Simulated Mode.',
+      isAbort
+        ? 'The Viva Boss server timed out. Retry or switch to Simulated Mode.'
+        : 'Unable to reach the Viva Boss server. Check your connection or switch to Simulated Mode.',
       { isNetworkError: true }
     );
+  } finally {
+    globalThis.clearTimeout(timeoutId);
   }
 
   if (!response.ok) {

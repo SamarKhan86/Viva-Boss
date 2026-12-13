@@ -67,4 +67,24 @@ describe('LiveExamWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue Exam/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('allows toggling between Exam and Practice mode from the header and clears practice feedback in Exam mode', async () => {
+    render(<LiveExamWorkspace initialConfig={practiceConfig} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Question 1/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Your answer'), {
+      target: { value: 'Greedy makes locally optimal choices while DP caches subproblem solutions.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit Answer/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('practice-feedback')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^exam$/i }));
+    expect(screen.queryByTestId('practice-feedback')).not.toBeInTheDocument();
+  });
 });

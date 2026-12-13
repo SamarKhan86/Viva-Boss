@@ -44,6 +44,7 @@ export function useSpeechSynthesis({
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakingRef = useRef(false);
   const onSpeakStartRef = useRef(onSpeakStart);
   const onSpeakEndRef = useRef(onSpeakEnd);
   onSpeakStartRef.current = onSpeakStart;
@@ -75,16 +76,25 @@ export function useSpeechSynthesis({
   }, [language]);
 
   const stop = useCallback(() => {
+    const wasSpeaking = speakingRef.current;
+    speakingRef.current = false;
+
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
       audioRef.current = null;
     }
     if (isSpeechSynthesisSupported()) {
-      window.speechSynthesis.cancel();
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser synthesis cancel errors
+      }
     }
     setIsSpeaking(false);
-    onSpeakEndRef.current?.();
+    if (wasSpeaking) {
+      onSpeakEndRef.current?.();
+    }
   }, []);
 
   const speak = useCallback(
@@ -97,6 +107,7 @@ export function useSpeechSynthesis({
 
       if (useServerSpeech) {
         try {
+          speakingRef.current = true;
           onSpeakStartRef.current?.();
           setIsSpeaking(true);
           const blob = await requestServerSpeechAudio(text, rate);
@@ -105,11 +116,13 @@ export function useSpeechSynthesis({
           audioRef.current = audio;
           audio.onended = () => {
             URL.revokeObjectURL(url);
+            speakingRef.current = false;
             setIsSpeaking(false);
             onSpeakEndRef.current?.();
           };
           audio.onerror = () => {
             URL.revokeObjectURL(url);
+            speakingRef.current = false;
             setIsSpeaking(false);
             onSpeakEndRef.current?.();
           };
@@ -117,6 +130,7 @@ export function useSpeechSynthesis({
           return;
         } catch {
           // Fall back cleanly to browser Speech Synthesis
+          speakingRef.current = false;
           setIsSpeaking(false);
         }
       }
@@ -137,19 +151,32 @@ export function useSpeechSynthesis({
       }
 
       utterance.onstart = () => {
+        speakingRef.current = true;
         setIsSpeaking(true);
         onSpeakStartRef.current?.();
       };
       utterance.onend = () => {
+        speakingRef.current = false;
         setIsSpeaking(false);
         onSpeakEndRef.current?.();
       };
       utterance.onerror = () => {
+        speakingRef.current = false;
         setIsSpeaking(false);
         onSpeakEndRef.current?.();
       };
 
-      window.speechSynthesis.speak(utterance);
+      // Engage interlock synchronously before speak() so mic cannot capture TTS onset
+      speakingRef.current = true;
+      setIsSpeaking(true);
+      onSpeakStartRef.current?.();
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        speakingRef.current = false;
+        setIsSpeaking(false);
+        onSpeakEndRef.current?.();
+      }
     },
     [isMuted, language, rate, selectedVoiceURI, stop, useServerSpeech, voices]
   );

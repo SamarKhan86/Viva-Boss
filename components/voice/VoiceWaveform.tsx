@@ -30,15 +30,15 @@ export function VoiceWaveform({ mode, className = '' }: VoiceWaveformProps) {
       {BAR_HEIGHTS.map((peak, index) => (
         <motion.span
           key={index}
-          className={`w-1 rounded-full ${barColor}`}
+          className={`h-full w-1 origin-center rounded-full will-change-transform ${barColor}`}
           initial={false}
           animate={
             isActive && !prefersReducedMotion
               ? {
-                  height: ['25%', `${Math.round(peak * 100)}%`, '30%'],
+                  scaleY: [0.25, peak, 0.3],
                 }
               : {
-                  height: isActive ? `${Math.round(peak * 70)}%` : '25%',
+                  scaleY: isActive ? peak * 0.7 : 0.25,
                 }
           }
           transition={

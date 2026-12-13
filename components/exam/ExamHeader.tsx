@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Maximize2, Minimize2, Power } from 'lucide-react';
 import type { VivaDifficulty, VivaMode } from '@/types/viva';
 
@@ -8,6 +8,7 @@ export interface ExamHeaderProps {
   subject: string;
   topic: string;
   mode: VivaMode;
+  onModeChange?: (mode: VivaMode) => void;
   currentQuestionNumber: number;
   totalQuestions: number;
   difficulty: VivaDifficulty;
@@ -35,6 +36,7 @@ export function ExamHeader({
   subject,
   topic,
   mode,
+  onModeChange,
   currentQuestionNumber,
   totalQuestions,
   difficulty,
@@ -44,8 +46,9 @@ export function ExamHeader({
   onToggleFullscreen,
   onRequestEndExam,
 }: ExamHeaderProps) {
-  const progressPercent =
-    totalQuestions > 0 ? Math.min(100, Math.round((currentQuestionNumber / totalQuestions) * 100)) : 0;
+  const prefersReducedMotion = useReducedMotion();
+  const progressScale =
+    totalQuestions > 0 ? Math.min(1, Math.max(0, currentQuestionNumber / totalQuestions)) : 0;
 
   const timerColorClass =
     remainingSeconds <= 30
@@ -62,9 +65,36 @@ export function ExamHeader({
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
               VIVA BOSS
             </span>
-            <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium uppercase text-zinc-300">
-              {mode === 'practice' ? 'Practice Mode' : 'Exam Mode'}
-            </span>
+            {onModeChange ? (
+              <div
+                className="inline-flex rounded border border-zinc-700 bg-zinc-900 p-0.5"
+                role="group"
+                aria-label="Examination mode"
+              >
+                {(['exam', 'practice'] as const).map((option) => {
+                  const active = mode === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => onModeChange(option)}
+                      aria-pressed={active}
+                      className={`rounded px-2 py-0.5 text-[11px] font-medium capitalize transition focus-visible:outline-2 focus-visible:outline-amber-500 ${
+                        active
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium uppercase text-zinc-300">
+                {mode === 'practice' ? 'Practice Mode' : 'Exam Mode'}
+              </span>
+            )}
             {isSimulatedMode && (
               <span
                 className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-300"
@@ -125,10 +155,10 @@ export function ExamHeader({
 
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
         <motion.div
-          className="h-full bg-amber-500"
+          className="h-full w-full origin-left bg-amber-500 will-change-transform"
           initial={false}
-          animate={{ width: `${progressPercent}%` }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
+          animate={{ scaleX: progressScale }}
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
         />
       </div>
     </header>
