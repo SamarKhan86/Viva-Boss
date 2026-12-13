@@ -36,7 +36,7 @@ export function SiteHeader() {
               href={n.href}
               aria-current={isActive(n.href) ? "page" : undefined}
               className={cn(
-                "relative rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
+                "relative rounded-md px-3 py-1.5 text-sm font-medium tracking-[-0.01em] text-muted-foreground transition-colors hover:text-foreground",
                 isActive(n.href) && "text-foreground",
               )}
             >
@@ -97,7 +97,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <Logo className="text-base" />
+        <Logo className="text-lg" />
         <p>Turn one lab topic into a mock viva.</p>
       </div>
     </footer>

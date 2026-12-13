@@ -1,26 +1,30 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** Mark: a speech bubble whose tail is a crown point — the examiner who talks back. */
+/** Mark: an outlined tile holding a speech bubble, the examiner's voice. Same tile language as our other sites. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8", className)}>
-      <rect width="32" height="32" rx="9" className="fill-primary" />
-      <path
-        d="M8 11.5 11.5 15 16 9l4.5 6L24 11.5V20a2 2 0 0 1-2 2h-8l-4 3.5V22a2 2 0 0 1-2-2z"
-        className="fill-primary-foreground"
-      />
-      <circle cx="16" cy="18" r="1.6" className="fill-primary" />
+    <svg viewBox="0 0 24 24" aria-hidden className={cn("size-6 shrink-0", className)}>
+      <rect x="0.5" y="0.5" width="23" height="23" rx="6" className="fill-none stroke-primary" />
+      <path d="M6 7.5A1.5 1.5 0 0 1 7.5 6h9A1.5 1.5 0 0 1 18 7.5v6a1.5 1.5 0 0 1-1.5 1.5H10l-4 3z" className="fill-primary" />
     </svg>
   );
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2 rounded-md font-heading text-xl tracking-tight", className)}>
+    <Link
+      href="/"
+      aria-label="Viva Boss home"
+      className={cn(
+        "inline-flex w-fit items-center gap-[9px] rounded-md font-heading text-[1.4rem] leading-none tracking-[-0.055em]",
+        className,
+      )}
+    >
       <LogoMark />
       <span>
-        Viva<span className="text-primary">Boss</span>
+        <strong className="font-bold text-foreground">viva</strong>
+        <span className="font-medium text-primary">boss</span>
       </span>
     </Link>
   );
