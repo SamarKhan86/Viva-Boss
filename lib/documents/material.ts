@@ -54,7 +54,8 @@ function index(pages: string[], language?: string) {
         formulas.push(title.slice(0, 250));
       for (const word of words(line))
         if (
-          word.length > 2 && word.length <= 64 &&
+          word.length > 2 &&
+          word.length <= 64 &&
           !/^(the|and|for|with|this|that|are|from|into|using|can|has|its|was|which|then|not|when|will)$/.test(
             word,
           )
