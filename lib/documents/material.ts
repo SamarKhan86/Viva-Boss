@@ -144,13 +144,23 @@ export async function upload(body: unknown) {
   return result;
 }
 type Material = Awaited<ReturnType<typeof upload>> & { sources: Source[] };
-export function getMaterialContext(materialId: string, topic: string) {
+export function getMaterialContext(
+  materialId: string,
+  topic: string,
+  options: { chunk?: number; used?: number[] } = {},
+) {
   const { sources, ...result } = read<Material>(
     "material",
     z.uuid().parse(materialId),
   ).value;
   const terms = [...new Set(words(z.string().max(150).parse(topic)))];
   const { language, kind } = result.metadata;
+  if (options.chunk !== undefined) {
+    const source = sources[z.int().min(0).parse(options.chunk)];
+    if (!source) throw new Fault(404, "chunk_not_found");
+    return { ...result, language, kind, sources: [source] };
+  }
+  const used = new Set(options.used);
   const ranked = sources
     .map((source) => {
       const tokens = new Set(words(source.text));
@@ -162,7 +172,11 @@ export function getMaterialContext(materialId: string, topic: string) {
       return { source, rank };
     })
     .filter((v) => !terms.length || language || v.rank)
-    .sort((a, b) => b.rank - a.rank);
+    .sort(
+      (a, b) =>
+        Number(used.has(a.source.chunk)) - Number(used.has(b.source.chunk)) ||
+        b.rank - a.rank,
+    );
   return {
     ...result,
     language,

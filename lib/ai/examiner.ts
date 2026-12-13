@@ -187,20 +187,23 @@ export async function generate(s: State, ctx: Context) {
       " of " +
       focus +
       (source ? " using excerpt " + source.chunk : "") +
-      " in scenario " +
-      (1 + Math.floor(i / aspects.length)) +
+      [
+        "",
+        " with a concrete example",
+        " from a beginner’s perspective",
+        " by comparing two approaches",
+        " under a resource constraint",
+      ][Math.floor(i / aspects.length)] +
       ".";
     return { text, concept, plan: aspects, source };
   }
-  const recent = s.turns
-    .slice(-3)
-    .map((t) => ({
-      concept: t.question.concept,
-      answer: t.answer?.slice(0, 500) ?? null,
-      errors: t.evaluation?.misconceptions,
-      gaps: t.evaluation?.missingConcepts,
-      score: t.evaluation?.overallScore,
-    }));
+  const recent = s.turns.slice(-3).map((t) => ({
+    concept: t.question.concept,
+    answer: t.answer?.slice(0, 500) ?? null,
+    errors: t.evaluation?.misconceptions,
+    gaps: t.evaluation?.missingConcepts,
+    score: t.evaluation?.overallScore,
+  }));
   const remaining = s.plan.filter(
     (c) => !s.turns.some((t) => t.question.concept === c),
   );
@@ -211,7 +214,17 @@ export async function generate(s: State, ctx: Context) {
       s,
       ctx,
       "Ask exactly one new focused oral question ending in ? without giving the answer, hint, feedback or previous scores. Avoid rephrasing earlier questions. Plan 3-8 concept labels initially and reuse them. Prefer uncovered concepts or use the latest answer to probe a specific gap indirectly. After skips change focus. Respect difficulty. If sources exist, select one supporting chunk number and copy a short exact evidence substring. If unrelated return null chunk. Without sources use null chunk and empty evidence. For code vary logic, functions, variables, data structures, algorithms, time or space complexity, expected output, possible bugs and alternative implementations. Acknowledge undefined behavior. For labs probe procedure, observations and reasoning.",
-      { previous, recent, remaining, rejected },
+      {
+        previous: previous.map((v) => v.slice(0, 200)),
+        recent,
+        remaining,
+        rejected,
+        priorErrors: [
+          ...new Set(
+            s.turns.flatMap((t) => t.evaluation?.misconceptions ?? []),
+          ),
+        ].slice(-8),
+      },
     );
     const source = ctx.sources.find((c) => c.chunk === q.chunk);
     if (

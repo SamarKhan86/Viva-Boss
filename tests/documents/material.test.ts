@@ -71,3 +71,15 @@ test("all five languages are indexed as inert text", () =>
       assert.ok(m.metadata.concepts.includes("hello"));
     }
   }));
+test("new questions can reach later chunks and grading can retrieve the exact citation", () =>
+  identity.run("a", async () => {
+    const m = await upload({ content: "stacks ".repeat(1500) });
+    const used = [0, 1, 2];
+    const next = getMaterialContext(m.materialId, "stacks", { used })
+      .sources[0];
+    assert.equal(next.chunk, 3);
+    assert.deepEqual(
+      getMaterialContext(m.materialId, "", { chunk: 3 }).sources,
+      [next],
+    );
+  }));

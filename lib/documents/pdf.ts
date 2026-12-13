@@ -1,3 +1,4 @@
+import { join, sep } from "node:path";
 import { Fault } from "../viva/error";
 export async function extractPdf(data: Uint8Array) {
   if (!Buffer.from(data.subarray(0, 1024)).includes("%PDF-"))
@@ -7,6 +8,10 @@ export async function extractPdf(data: Uint8Array) {
     data,
     stopAtErrors: true,
     useSystemFonts: false,
+    standardFontDataUrl:
+      join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts") + sep,
+    cMapUrl: join(process.cwd(), "node_modules", "pdfjs-dist", "cmaps") + sep,
+    cMapPacked: true,
   });
   try {
     const doc = await task.promise;
