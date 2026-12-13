@@ -78,12 +78,13 @@ async function ask<T extends z.ZodType>(
   const provider = aiProvider();
   if (!provider) throw new Fault(503, "ai_unconfigured");
   const { subject, topic, personality, misconceptions } = s.settings;
-  const signal = AbortSignal.timeout(15000);
+  // Gemini spends longer before answering, so it gets more time.
+  const signal = AbortSignal.timeout(provider.name === "gemini" ? 30000 : 15000);
   try {
     const client = new OpenAI({ apiKey: provider.key, baseURL: provider.baseURL, maxRetries: 0 });
     const response = await client.chat.completions.create({
       model: provider.model,
-      ...(provider.name === "openai" && { store: false }),
+      ...(provider.name === "openai" ? { store: false } : { reasoning_effort: "low" as const }),
       max_completion_tokens: 1600,
       messages: [
         {
