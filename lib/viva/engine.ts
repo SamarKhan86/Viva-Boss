@@ -8,7 +8,8 @@ import { Fault } from "./error";
 function context(s: State): Context {
   const { materialId, topic } = s.settings;
   if (!materialId) return { sources: [] };
-  const ctx = getMaterialContext(materialId, topic);
+  const { sources, language, kind } = getMaterialContext(materialId, topic);
+  const ctx = { sources, language, kind };
   if (!ctx.sources.length) throw new Fault(422, "no_matching_context");
   const chunk = s.current?.source?.chunk;
   return chunk === undefined
