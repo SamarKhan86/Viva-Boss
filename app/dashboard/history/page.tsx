@@ -1,0 +1,1 @@
+import {Card} from '@/components/ui'; export default function History(){return <div className="stack"><span className="tag">Sample data</span><h1>Examination history</h1><Card><p>Binary search · 82%</p><p>Operating systems · 74%</p><p>Database normalization · 78%</p></Card></div>}
