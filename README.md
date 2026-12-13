@@ -2,7 +2,7 @@
 
 Turn one lab topic into a mock viva. An adaptive, voice-enabled AI viva examiner.
 
-**Live demo (experimental branch):** https://samarkhan86.github.io/openAI_workshop/
+**Demo:** the built site is on the `gh-pages` branch. Once a repo admin enables Pages (Settings → Pages → Deploy from branch `gh-pages`), it is served at https://samarkhan86.github.io/openAI_workshop/
 
 ## Run
 
