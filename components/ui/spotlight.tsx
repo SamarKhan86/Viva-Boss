@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** React Bits SpotlightCard themed to the app's tokens. */
 export function Spotlight({ className, style, ...props }: SpotlightCardProps) {
   const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme !== "light";
+  const dark = resolvedTheme === "dark";
   return (
     <SpotlightCard
       theme={dark ? "dark" : "light"}

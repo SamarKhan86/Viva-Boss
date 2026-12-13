@@ -6,13 +6,16 @@ import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import { Toaster } from "@/components/ui/sonner";
 import ClickSpark from "@/components/react-bits/ClickSpark";
+import { DirectionalCursor } from "@/components/ui/directional-cursor";
 
 function Fluid({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();
   const { resolvedTheme } = useTheme();
+  const accent = resolvedTheme === "dark" ? "#a5a3ff" : "#5b4fe0";
   const sparks = (
-    <ClickSpark sparkColor={resolvedTheme === "light" ? "#5b4fe0" : "#a5a3ff"} sparkCount={9} sparkRadius={22} duration={450}>
+    <ClickSpark sparkColor={accent} sparkCount={9} sparkRadius={22} duration={450}>
       {children}
+      {!reduce && <DirectionalCursor color={accent} />}
     </ClickSpark>
   );
   // Inertial smooth scroll, skipped entirely for reduced-motion users.
@@ -21,7 +24,7 @@ function Fluid({ children }: { children: React.ReactNode }) {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       {/* reducedMotion="user" makes every Framer Motion animation respect prefers-reduced-motion */}
       <MotionConfig reducedMotion="user">
         <Fluid>{children}</Fluid>
