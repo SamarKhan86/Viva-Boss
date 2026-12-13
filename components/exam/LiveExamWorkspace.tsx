@@ -113,6 +113,7 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
                 latestFeedback={viva.latestFeedback}
                 narrator={{
                   isSupported: viva.speechSynthesis.isSupported,
+                  hasServerSpeech: Boolean(viva.config.useServerSpeech),
                   isSpeaking: viva.speechSynthesis.isSpeaking,
                   isMuted: viva.speechSynthesis.isMuted,
                   rate: viva.speechSynthesis.rate,

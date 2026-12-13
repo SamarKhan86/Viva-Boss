@@ -10,6 +10,7 @@ export interface QuestionStageProps {
   latestFeedback: VivaFeedback | null;
   narrator: {
     isSupported: boolean;
+    hasServerSpeech?: boolean;
     isSpeaking: boolean;
     isMuted: boolean;
     rate: number;
@@ -68,6 +69,7 @@ export function QuestionStage({
         <div className="mt-4 border-t border-zinc-800 pt-3">
           <AudioNarratorControls
             isSupported={narrator.isSupported}
+            hasServerSpeech={narrator.hasServerSpeech}
             isSpeaking={narrator.isSpeaking}
             isMuted={narrator.isMuted}
             rate={narrator.rate}

@@ -1,9 +1,11 @@
 'use client';
 
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ELEVENLABS_VOICE_URI } from '@/hooks/useSpeechSynthesis';
 
 export interface AudioNarratorControlsProps {
   isSupported: boolean;
+  hasServerSpeech?: boolean;
   isSpeaking: boolean;
   isMuted: boolean;
   rate: number;
@@ -19,6 +21,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
 
 export function AudioNarratorControls({
   isSupported,
+  hasServerSpeech = false,
   isSpeaking,
   isMuted,
   rate,
@@ -78,15 +81,18 @@ export function AudioNarratorControls({
         </select>
       </label>
 
-      {isSupported && voices.length > 0 && (
+      {(hasServerSpeech || (isSupported && voices.length > 0)) && (
         <label className="inline-flex items-center gap-1 text-zinc-400">
           <span className="sr-only">Examiner voice</span>
           <select
-            value={selectedVoiceURI ?? ''}
+            value={selectedVoiceURI ?? (hasServerSpeech ? ELEVENLABS_VOICE_URI : '')}
             onChange={(e) => onVoiceChange(e.target.value)}
             aria-label="Examiner voice"
-            className="max-w-[160px] truncate rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 focus-visible:outline-2 focus-visible:outline-amber-500"
+            className="max-w-[180px] truncate rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 focus-visible:outline-2 focus-visible:outline-amber-500"
           >
+            {hasServerSpeech && (
+              <option value={ELEVENLABS_VOICE_URI}>ElevenLabs AI (Sarah)</option>
+            )}
             {voices.map((voice) => (
               <option key={voice.voiceURI} value={voice.voiceURI}>
                 {voice.name} ({voice.lang})

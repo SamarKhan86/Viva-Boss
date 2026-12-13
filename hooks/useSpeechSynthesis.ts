@@ -8,6 +8,8 @@ import {
 import { requestServerSpeechAudio } from '@/lib/voice/vivaApi';
 import type { VivaLanguage } from '@/types/exam';
 
+export const ELEVENLABS_VOICE_URI = 'elevenlabs:default';
+
 export interface UseSpeechSynthesisOptions {
   language: VivaLanguage;
   useServerSpeech?: boolean;
@@ -41,7 +43,9 @@ export function useSpeechSynthesis({
   const [isMuted, setIsMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoiceURI, setSelectedVoiceURI] = useState<string | null>(null);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState<string | null>(
+    useServerSpeech ? ELEVENLABS_VOICE_URI : null
+  );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCacheRef = useRef<Map<string, Blob>>(new Map());
@@ -64,8 +68,14 @@ export function useSpeechSynthesis({
       const available = window.speechSynthesis.getVoices();
       setVoices(available);
       setSelectedVoiceURI((current) => {
+        if (useServerSpeech && current === ELEVENLABS_VOICE_URI) {
+          return current;
+        }
         if (current && available.some((v) => v.voiceURI === current)) {
           return current;
+        }
+        if (useServerSpeech) {
+          return ELEVENLABS_VOICE_URI;
         }
         return selectPreferredVoice(available, language)?.voiceURI ?? null;
       });
@@ -76,7 +86,7 @@ export function useSpeechSynthesis({
     return () => {
       window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
     };
-  }, [language]);
+  }, [language, useServerSpeech]);
 
   const stop = useCallback(() => {
     speakIdRef.current += 1;
@@ -114,7 +124,7 @@ export function useSpeechSynthesis({
       const currentSpeakId = ++speakIdRef.current;
       const cacheKey = text.trim();
 
-      if (useServerSpeech) {
+      if (useServerSpeech && (selectedVoiceURI === null || selectedVoiceURI === ELEVENLABS_VOICE_URI)) {
         try {
           speakingRef.current = true;
           onSpeakStartRef.current?.();
