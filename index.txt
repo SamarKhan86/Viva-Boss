@@ -1,0 +1,37 @@
+1:"$Sreact.fragment"
+2:"/openAI_workshop/_next/static/chunks/1tm_hmtvgjomi.js"
+3:"/openAI_workshop/_next/static/chunks/3-1y6s3z0wbn1.js"
+4:"/openAI_workshop/_next/static/chunks/30tixivivieko.js"
+5:"/openAI_workshop/_next/static/chunks/2papcogen8zg-.js"
+6:"/openAI_workshop/_next/static/chunks/2euxjn0dcrw50.js"
+7:"/openAI_workshop/_next/static/chunks/00i9it6lf_kkz.js"
+8:I[70591,["$2","$3","$4","$5","$6","$7"],"Providers"]
+9:I[81856,["$2","$3","$4","$5","$6","$7"],"SiteHeader"]
+a:I[39756,["$2","$3","$4","$5","$6","$7"],"default"]
+b:"/openAI_workshop/_next/static/chunks/0c7sm0m5e4ovd.js"
+c:I[98168,["$2","$3","$4","$5","$6","$7","$b"],"default"]
+d:I[37457,["$2","$3","$4","$5","$6","$7"],"default"]
+e:I[81856,["$2","$3","$4","$5","$6","$7"],"SiteFooter"]
+10:I[47257,["$2","$3","$4","$5","$6","$7"],"ClientPageRoot"]
+11:"/openAI_workshop/_next/static/chunks/2i6di59o-7tc_.js"
+12:"/openAI_workshop/_next/static/chunks/0iaswyuuvxkrq.js"
+13:I[31713,["$2","$3","$4","$5","$6","$7","$11","$12"],"default"]
+16:I[97367,["$2","$3","$4","$5","$6","$7"],"OutletBoundary"]
+17:"$Sreact.suspense"
+19:"ViewportBoundary"
+1a:I[97367,["$2","$3","$4","$5","$6","$7"],"$19"]
+1c:"MetadataBoundary"
+1d:I[97367,["$2","$3","$4","$5","$6","$7"],"$1c"]
+1f:I[68027,["$2","$3","$4","$5","$6","$7"],"default",1]
+:HL["/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","style"]
+:HL["/openAI_workshop/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/openAI_workshop/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/openAI_workshop/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+f:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L10",null,{"Component":"$13","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@14","$@15"]}}],[["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/2i6di59o-7tc_.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/openAI_workshop/_next/static/chunks/0iaswyuuvxkrq.js","async":true,"nonce":"$undefined"}]],["$","$L16",null,{"children":["$","$17",null,{"name":"Next.MetadataOutlet","children":"$@18"}]}]]}],"p":false,"v":null}}]]
+0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/1tm_hmtvgjomi.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/openAI_workshop/_next/static/chunks/3-1y6s3z0wbn1.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/openAI_workshop/_next/static/chunks/30tixivivieko.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/openAI_workshop/_next/static/chunks/2papcogen8zg-.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/openAI_workshop/_next/static/chunks/2euxjn0dcrw50.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/openAI_workshop/_next/static/chunks/00i9it6lf_kkz.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"LINzvG_variable _8Li5zG_variable ktxwjW_variable h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":["$","$L8",null,{"children":[["$","$L9",null,{}],["$","main",null,{"id":"main","className":"flex-1","children":["$","$La",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lc",null,{"children":["$","$Ld",null,{}]}],"templateStyles":[],"templateScripts":[["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/0c7sm0m5e4ovd.js","async":true,"nonce":"$undefined"}]],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","$Le",null,{}]]}]}]}]]}],"p":false,"v":null},"c":"$Qf"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1a",null,{"children":"$L1b"}],["$","$L1d",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$17",null,{"name":"Next.Metadata","children":"$L1e"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1f",[["$","link","0",{"rel":"stylesheet","href":"/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"IpHE9a6eCIweXzS90GXTo"}
+14:{}
+15:"$f:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1b:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+20:I[27201,["$2","$3","$4","$5","$6","$7"],"IconMark"]
+18:null
+1e:[["$","title","0",{"children":"Viva Boss — AI mock viva examiner"}],["$","meta","1",{"name":"description","content":"Turn one lab topic into a mock viva. Adaptive, voice-enabled practice examinations."}],["$","link","2",{"rel":"icon","href":"/openAI_workshop/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L20","3",{}]]

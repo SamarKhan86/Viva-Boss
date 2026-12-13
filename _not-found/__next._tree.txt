@@ -1,0 +1,4 @@
+:HL["/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"IpHE9a6eCIweXzS90GXTo","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

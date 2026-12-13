@@ -1,0 +1,39 @@
+1:"$Sreact.fragment"
+2:"/openAI_workshop/_next/static/chunks/1tm_hmtvgjomi.js"
+3:"/openAI_workshop/_next/static/chunks/3-1y6s3z0wbn1.js"
+4:"/openAI_workshop/_next/static/chunks/30tixivivieko.js"
+5:"/openAI_workshop/_next/static/chunks/2papcogen8zg-.js"
+6:"/openAI_workshop/_next/static/chunks/2euxjn0dcrw50.js"
+7:"/openAI_workshop/_next/static/chunks/00i9it6lf_kkz.js"
+8:I[70591,["$2","$3","$4","$5","$6","$7"],"Providers"]
+9:I[81856,["$2","$3","$4","$5","$6","$7"],"SiteHeader"]
+a:I[39756,["$2","$3","$4","$5","$6","$7"],"default"]
+b:"/openAI_workshop/_next/static/chunks/0c7sm0m5e4ovd.js"
+c:I[98168,["$2","$3","$4","$5","$6","$7","$b"],"default"]
+d:I[37457,["$2","$3","$4","$5","$6","$7"],"default"]
+e:I[81856,["$2","$3","$4","$5","$6","$7"],"SiteFooter"]
+12:"/openAI_workshop/_next/static/chunks/3-boqa928rt9c.js"
+13:"/openAI_workshop/_next/static/chunks/2t23-h40o04bm.js"
+14:I[30395,["$2","$3","$4","$5","$6","$7","$12","$13"],"DashboardView"]
+17:"ViewportBoundary"
+18:I[97367,["$2","$3","$4","$5","$6","$7"],"$17"]
+1a:"MetadataBoundary"
+1b:I[97367,["$2","$3","$4","$5","$6","$7"],"$1a"]
+1c:"$Sreact.suspense"
+1e:I[68027,["$2","$3","$4","$5","$6","$7"],"default",1]
+:HL["/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","style"]
+:HL["/openAI_workshop/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/openAI_workshop/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/openAI_workshop/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+10:X
+11:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","div",null,{"className":"mx-auto max-w-6xl px-4 py-10","children":[["$","div",null,{"className":"mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between","children":[["$","div",null,{"children":[["$","h1",null,{"className":"font-heading font-semibold tracking-[-0.055em] text-4xl","children":"Your dashboard"}],["$","p",null,{"className":"mt-2 text-muted-foreground","children":"How your vivas are going, and what to practise next."}]]}],["$","span",null,{"data-slot":"badge","data-variant":"outline","className":"group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3! border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground","children":"Mock data · awaiting analytics API (Person 4)"}]]}],["$","$L14",null,{}]]}],[["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/3-boqa928rt9c.js","async":true,"nonce":"$undefined"}],"$L15"],"$L16"]}],"p":false,"v":null}}]]
+f:[["children",{"s":"dashboard","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$La",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Ld",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$10"},"c":"$Q11"}]]
+0:{"P":null,"c":["","dashboard",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/1tm_hmtvgjomi.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/openAI_workshop/_next/static/chunks/3-1y6s3z0wbn1.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/openAI_workshop/_next/static/chunks/30tixivivieko.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/openAI_workshop/_next/static/chunks/2papcogen8zg-.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/openAI_workshop/_next/static/chunks/2euxjn0dcrw50.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/openAI_workshop/_next/static/chunks/00i9it6lf_kkz.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"LINzvG_variable _8Li5zG_variable ktxwjW_variable h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":["$","$L8",null,{"children":[["$","$L9",null,{}],["$","main",null,{"id":"main","className":"flex-1","children":["$","$La",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lc",null,{"children":["$","$Ld",null,{}]}],"templateStyles":[],"templateScripts":[["$","script","script-0",{"src":"/openAI_workshop/_next/static/chunks/0c7sm0m5e4ovd.js","async":true,"nonce":"$undefined"}]],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","$Le",null,{}]]}]}]}]]}],"p":false,"v":null},"c":"$Qf"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":"$L19"}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1c",null,{"name":"Next.Metadata","children":"$L1d"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1e",[["$","link","0",{"rel":"stylesheet","href":"/openAI_workshop/_next/static/chunks/0_ktw_broogqw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"IpHE9a6eCIweXzS90GXTo"}
+1f:I[97367,["$2","$3","$4","$5","$6","$7"],"OutletBoundary"]
+10:C
+15:["$","script","script-1",{"src":"/openAI_workshop/_next/static/chunks/2t23-h40o04bm.js","async":true,"nonce":"$undefined"}]
+16:["$","$L1f",null,{"children":["$","$1c",null,{"name":"Next.MetadataOutlet","children":"$@20"}]}]
+19:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+21:I[27201,["$2","$3","$4","$5","$6","$7"],"IconMark"]
+1d:[["$","title","0",{"children":"Dashboard · Viva Boss"}],["$","meta","1",{"name":"description","content":"Turn one lab topic into a mock viva. Adaptive, voice-enabled practice examinations."}],["$","link","2",{"rel":"icon","href":"/openAI_workshop/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L21","3",{}]]
+20:null
