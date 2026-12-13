@@ -1,1 +1,41 @@
-'use client'; import {Card} from '@/components/ui'; export default function Settings(){return <div className="stack"><h1>Settings</h1><Card><h2>Appearance</h2><p>Use the sun or moon control in the navigation to change your theme. Your preference is saved on this device.</p></Card><Card><h2>Privacy</h2><p>Demo configuration and material metadata are stored locally. No AI services are connected by default.</p></Card></div>}
+'use client';
+import { Moon, Sun, ShieldCheck } from 'lucide-react';
+import { useTheme } from '@/components/layout/shell';
+import { Card } from '@/components/ui';
+
+export default function Settings() {
+  const { dark, setDark } = useTheme();
+  return (
+    <div className="stack narrow">
+      <h1>Settings</h1>
+      <Card className="stack">
+        <h2>Appearance</h2>
+        <div className="choice" role="group" aria-label="Theme">
+          <button aria-pressed={!dark} onClick={() => setDark(false)}>
+            <Sun size={18} />
+            Light
+          </button>
+          <button aria-pressed={dark} onClick={() => setDark(true)}>
+            <Moon size={18} />
+            Dark
+          </button>
+        </div>
+        <p>Your theme is saved in this browser.</p>
+      </Card>
+      <Card className="stack">
+        <h2 className="section-title">
+          <ShieldCheck />
+          Privacy
+        </h2>
+        <p>
+          Viva settings stay in this tab for the current session. Saved material details stay in this browser.
+        </p>
+        <p>
+          {process.env.NEXT_PUBLIC_MATERIAL_API
+            ? 'Adding material sends your file and notes to the document processing service.'
+            : 'In demo mode, files and pasted notes are neither uploaded nor saved. Only the material name and reference are kept.'}
+        </p>
+      </Card>
+    </div>
+  );
+}
