@@ -4,6 +4,8 @@ Use Node 24 with a writable persistent disk. From the repository root run
 `npm ci`, then `npm run dev`. This module serves API routes only. Run
 `npm test`, `npm run typecheck` and `npm run build` to verify changes.
 
+Run `npm run setup:openai` in a private terminal to enter a hidden key. The command checks model access without generating a completion before saving a new key in .env.local. Existing keys are checked without replacement. Restart the server after setup.
+
 Set OPENAI_API_KEY in the server environment or ignored .env.local for live
 sessions. OPENAI_MODEL defaults to gpt-4.1-mini and must support strict JSON
 schema output. Never use a NEXT_PUBLIC_ prefix. Each model call times out after

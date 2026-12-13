@@ -5,6 +5,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "setup:openai": "node lib/ai/setup.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
