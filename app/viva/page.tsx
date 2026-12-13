@@ -14,7 +14,7 @@ const DEFAULT_CONFIG: VivaConfig = {
   totalQuestions: 5,
   timeLimitSeconds: 600,
   language: 'en-US',
-  useMockApi: true,
+  useMockApi: false,
   useServerSpeech: false,
 };
 
