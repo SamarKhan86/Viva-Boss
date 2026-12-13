@@ -49,7 +49,7 @@ function readLocal(owner: string): Snapshot {
 }
 
 // Vercel Blob: shared across serverless instances, used when Supabase is not configured.
-const useBlob = () => !process.env.SUPABASE_URL && !!process.env.BLOB_READ_WRITE_TOKEN;
+const blobEnabled = () => !process.env.SUPABASE_URL && !!process.env.BLOB_READ_WRITE_TOKEN;
 const blobPath = (owner: string) => "workspaces/" + localPath(owner).split("/").pop();
 
 async function readBlob(owner: string): Promise<Snapshot> {
@@ -59,7 +59,7 @@ async function readBlob(owner: string): Promise<Snapshot> {
 }
 
 export async function readWorkspace(owner: string): Promise<Snapshot> {
-  if (useBlob()) return readBlob(owner);
+  if (blobEnabled()) return readBlob(owner);
   const client = database();
   if (!client) return readLocal(owner);
 
@@ -71,7 +71,7 @@ export async function readWorkspace(owner: string): Promise<Snapshot> {
 
 export async function saveWorkspace(owner: string, previous: Snapshot): Promise<boolean> {
   const next = { revision: randomUUID(), data: previous.data };
-  if (useBlob()) {
+  if (blobEnabled()) {
     // shortcut: read-then-write revision check, not atomic; concurrent writes from one browser are rare.
     if ((await readBlob(owner)).revision !== previous.revision) return false;
     await put(blobPath(owner), JSON.stringify(next), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
@@ -102,7 +102,7 @@ export async function saveWorkspace(owner: string, previous: Snapshot): Promise<
 }
 
 export async function deleteWorkspace(owner: string): Promise<void> {
-  if (useBlob()) return del(blobPath(owner));
+  if (blobEnabled()) return del(blobPath(owner));
   const client = database();
   if (!client) {
     try {
