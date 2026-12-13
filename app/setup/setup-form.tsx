@@ -225,13 +225,13 @@ export function SetupForm() {
           <CardContent className="space-y-2 text-sm">
             <Row k="Subject" v={subject} />
             <Row k="Topic" v={topic || "—"} />
-            <Row k="Difficulty" v={difficulty} />
-            <Row k="Examiner" v={examiner} />
+            <Row k="Difficulty" v={difficulty} cap />
+            <Row k="Examiner" v={examiner} cap />
             <Row k="Questions" v={`${questionCount}`} />
             <Row k="Duration" v={`${durationMinutes} min`} />
-            <Row k="Input" v={inputMode} />
+            <Row k="Input" v={inputMode} cap />
             <Row k="Language" v={LANGUAGES.find((l) => l.value === language)?.label ?? language} />
-            <Row k="Mode" v={assessmentMode} />
+            <Row k="Mode" v={assessmentMode} cap />
             <Row k="Material" v={material ? "Attached" : "None"} />
             <Button type="submit" size="lg" className="mt-4 h-11 w-full text-base">
               Begin viva
@@ -243,11 +243,11 @@ export function SetupForm() {
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Row({ k, v, cap }: { k: string; v: string; cap?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
       <span className="text-muted-foreground">{k}</span>
-      <span className="truncate text-right capitalize">{v}</span>
+      <span className={cn("truncate text-right", cap && "capitalize")}>{v}</span>
     </div>
   );
 }
