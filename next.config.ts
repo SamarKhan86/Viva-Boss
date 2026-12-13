@@ -1,0 +1,2 @@
+import type { NextConfig } from 'next';
+const config: NextConfig = { output: 'export', trailingSlash: true, basePath: process.env.PAGES_BUILD === 'true' ? '/openAI_workshop' : '' }; export default config;
