@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Viva Boss
 
-## Getting Started
+Turn one lab topic into a mock viva. An adaptive, voice-enabled AI viva examiner.
 
-First, run the development server:
+**Live demo (experimental branch):** https://samarkhan86.github.io/openAI_workshop/
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000/openAI_workshop/
+npm run lint && npx tsc --noEmit
+npm run build      # static export to out/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `NEXT_PUBLIC_BASE_PATH=""` to serve from the root instead of `/openAI_workshop`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Module 1: frontend (this branch)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | What it does |
+| --- | --- |
+| `/` | Landing page with an interactive examiner preview |
+| `/dashboard` | Stats, score trend, weak topics, revision, history, saved materials |
+| `/setup` | Viva configuration that produces a `VivaConfig` |
+| `/materials` | Study material upload (PDF, TXT, code, pasted notes/code/lab) |
+| `/settings` | Theme and viva preferences |
+| `/viva` | **Placeholder for Person 3.** Shows the config it receives |
 
-## Learn More
+Design system: `components/ui/` (shadcn/ui on Base UI, plus `theme-toggle`, `spinner`, `empty-state`) and `components/layout/`.
 
-To learn more about Next.js, take a look at the following resources:
+## Integration points
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Shared types:** `types/viva.ts`. Coordinate changes with Person 4.
+- **Person 2 (document processing):** set `NEXT_PUBLIC_DOC_API_URL`. The upload component POSTs multipart to `{URL}/documents` (`file`, or `text` + `kind`) and expects `{ materialId, topics[] }`. When it's unset, extraction is mocked and the UI says so.
+- **Person 3 (live exam):** `/setup` stores the `VivaConfig` in `sessionStorage` under `vivaboss:config` (`loadVivaConfig()` in `lib/api.ts`), then navigates to `/viva/`. Replace `app/viva/page.tsx`.
+- **Person 4 (analytics):** replace the body of `getDashboardData()` in `lib/api.ts`. Mock data lives in `lib/mock-data.ts`.
