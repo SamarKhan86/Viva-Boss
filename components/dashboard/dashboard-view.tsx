@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
+import { Spotlight } from "@/components/ui/spotlight";
+import CountUp from "@/components/react-bits/CountUp";
 
 const item = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -26,7 +28,7 @@ export function DashboardView() {
   const { overview: o } = data;
 
   const stats = [
-    { label: "Average score", value: `${o.averageScore}%`, icon: Target },
+    { label: "Average score", value: o.averageScore, suffix: "%", icon: Target },
     { label: "Vivas completed", value: o.sessionsCompleted, icon: History },
     { label: "Minutes practised", value: o.minutesPractised, icon: Clock },
     { label: "Day streak", value: o.streakDays, icon: Flame },
@@ -50,13 +52,13 @@ export function DashboardView() {
 
       <motion.div variants={item} className="grid grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="transition-transform hover:-translate-y-0.5">
-            <CardContent>
-              <s.icon className="size-4 text-muted-foreground" aria-hidden />
-              <p className="mt-2 text-3xl font-semibold tabular-nums">{s.value}</p>
-              <p className="text-sm text-muted-foreground">{s.label}</p>
-            </CardContent>
-          </Card>
+          <Spotlight key={s.label} className="p-4">
+            <s.icon className="size-4 text-muted-foreground" aria-hidden />
+            <p className="mt-2 text-3xl font-semibold tabular-nums">
+              <CountUp to={s.value} suffix={s.suffix} duration={1.4} />
+            </p>
+            <p className="text-sm text-muted-foreground">{s.label}</p>
+          </Spotlight>
         ))}
       </motion.div>
 
