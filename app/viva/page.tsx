@@ -1,31 +1,117 @@
-"use client";
+'use client';
 
-// PLACEHOLDER: owned by Person 3 (live examination module). Replace this file entirely.
-// It only proves the handoff: the setup page stores a VivaConfig in sessionStorage under VIVA_CONFIG_KEY.
-import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { Construction } from "lucide-react";
-import { loadVivaConfig } from "@/lib/api";
-import { EmptyState } from "@/components/ui/empty-state";
-import { buttonVariants } from "@/components/ui/button";
+import { Suspense, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { LiveExamWorkspace } from '@/components/exam/LiveExamWorkspace';
+import { loadHandoffConfigRaw } from '@/lib/voice/sessionStorage';
+import type { VivaConfig, VivaDifficulty, VivaLanguage, VivaMode } from '@/types/exam';
 
-export default function VivaPlaceholder() {
-  const raw = useSyncExternalStore(
-    () => () => {},
-    () => JSON.stringify(loadVivaConfig()),
-    () => "null",
-  );
-  const config = JSON.parse(raw);
+const DEFAULT_CONFIG: VivaConfig = {
+  subject: 'Operating Systems',
+  topic: 'Deadlocks & CPU Scheduling',
+  mode: 'exam',
+  difficulty: 'medium',
+  totalQuestions: 5,
+  timeLimitSeconds: 600,
+  language: 'en-US',
+  useMockApi: true,
+  useServerSpeech: false,
+};
 
+function parseMode(val: string | null): VivaMode {
+  return val === 'practice' ? 'practice' : 'exam';
+}
+
+function parseDifficulty(val: string | null): VivaDifficulty {
+  if (val === 'easy' || val === 'hard') {
+    return val;
+  }
+  return 'medium';
+}
+
+function parseLanguage(val: string | null): VivaLanguage {
+  if (val === 'en-IN' || val === 'hi-IN') {
+    return val;
+  }
+  return 'en-US';
+}
+
+function sanitizeLabel(value: string | null | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, 120) : fallback;
+}
+
+function clampNumber(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function VivaPageContent() {
+  const searchParams = useSearchParams();
+
+  const initialConfig = useMemo<VivaConfig>(() => {
+    let handoff: Partial<VivaConfig> = {};
+    const raw = loadHandoffConfigRaw();
+    if (raw) {
+      try {
+        handoff = JSON.parse(raw) as Partial<VivaConfig>;
+      } catch {
+        handoff = {};
+      }
+    }
+
+    const mockParam = searchParams.get('mock');
+    const useMockApi =
+      mockParam === '0'
+        ? false
+        : mockParam === '1'
+          ? true
+          : (handoff.useMockApi ?? DEFAULT_CONFIG.useMockApi);
+
+    return {
+      subject: sanitizeLabel(searchParams.get('subject') ?? handoff.subject, DEFAULT_CONFIG.subject),
+      topic: sanitizeLabel(searchParams.get('topic') ?? handoff.topic, DEFAULT_CONFIG.topic),
+      mode: searchParams.get('mode')
+        ? parseMode(searchParams.get('mode'))
+        : (handoff.mode ?? DEFAULT_CONFIG.mode),
+      difficulty: searchParams.get('difficulty')
+        ? parseDifficulty(searchParams.get('difficulty'))
+        : (handoff.difficulty ?? DEFAULT_CONFIG.difficulty),
+      totalQuestions: clampNumber(
+        Number(searchParams.get('questions')) || Number(handoff.totalQuestions),
+        1,
+        20,
+        DEFAULT_CONFIG.totalQuestions
+      ),
+      timeLimitSeconds: clampNumber(
+        Number(searchParams.get('time')) || Number(handoff.timeLimitSeconds),
+        60,
+        3600,
+        DEFAULT_CONFIG.timeLimitSeconds
+      ),
+      language: searchParams.get('lang')
+        ? parseLanguage(searchParams.get('lang'))
+        : (handoff.language ?? DEFAULT_CONFIG.language),
+      useMockApi,
+      useServerSpeech: searchParams.get('serverSpeech') === '1' || Boolean(handoff.useServerSpeech),
+    };
+  }, [searchParams]);
+
+  return <LiveExamWorkspace initialConfig={initialConfig} />;
+}
+
+export default function VivaPage() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-16">
-      <EmptyState
-        icon={Construction}
-        title="Live examination module coming soon"
-        description="This screen belongs to Person 3's module. The configuration below is what it will receive."
-        action={<Link href="/setup/" className={buttonVariants({ variant: "outline" })}>Back to setup</Link>}
-      />
-      <pre className="overflow-auto rounded-xl border bg-muted p-4 font-mono text-xs">{JSON.stringify(config, null, 2)}</pre>
-    </div>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#0f0f11] text-sm text-zinc-400">
+          Loading Viva Boss examination room...
+        </div>
+      }
+    >
+      <VivaPageContent />
+    </Suspense>
   );
 }
