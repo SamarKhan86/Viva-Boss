@@ -88,13 +88,26 @@ function asQuestion(item: { prompt: string; topic: string }): Question {
 }
 
 export async function firstQuestion(session: VivaSession, material: string) {
-  if (session.mode === "simulation") return asQuestion(demoBank(session, material)[0]);
-  return firstLiveQuestion(session, material);
+  if (session.mode === "ai") {
+    try {
+      return await firstLiveQuestion(session, material);
+    } catch {
+      // AI unavailable (no credit, outage, timeout): run this session on the practice rubric.
+      session.mode = "simulation";
+    }
+  }
+  return asQuestion(demoBank(session, material)[0]);
 }
 
 export async function evaluate(session: VivaSession, question: Question, answer: string, material: string) {
   const needsNext = session.evaluations.length + 1 < session.config.questionCount;
-  if (session.mode === "ai") return evaluateLive(session, question, answer, material, needsNext);
+  if (session.mode === "ai") {
+    try {
+      return await evaluateLive(session, question, answer, material, needsNext);
+    } catch {
+      session.mode = "simulation";
+    }
+  }
 
   const bank = demoBank(session, material);
   const item = bank.find(({ prompt }) => prompt === question.prompt) ?? bank[0];
