@@ -246,7 +246,7 @@ export function SetupForm() {
 function Row({ k, v, cap }: { k: string; v: string; cap?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-muted-foreground">{k}</span>
+      <span className="kicker self-center text-muted-foreground">{k}</span>
       <span className={cn("truncate text-right", cap && "capitalize")}>{v}</span>
     </div>
   );
@@ -303,7 +303,7 @@ function Segmented<T extends string>({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="kicker text-muted-foreground">{label}</p>
       <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border p-0.5">
         {options.map((o) => (
           <button

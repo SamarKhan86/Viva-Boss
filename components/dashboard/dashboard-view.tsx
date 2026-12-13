@@ -40,7 +40,7 @@ export function DashboardView() {
         <Card className="overflow-hidden bg-primary text-primary-foreground">
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-heading text-3xl">Ready for another round?</p>
+              <p className="font-heading font-semibold tracking-[-0.055em] text-3xl">Ready for another round?</p>
               <p className="text-primary-foreground/80">Your weakest topic right now is {data.weakTopics[0]?.topic ?? "—"}.</p>
             </div>
             <Link href="/setup/" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-10 px-4")}>

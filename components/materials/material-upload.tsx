@@ -258,7 +258,7 @@ export function MaterialUpload({
 
               {item.status === "done" && item.topics.length > 0 && (
                 <fieldset className="mt-3">
-                  <legend className="mb-2 text-xs text-muted-foreground">Extracted topics: select the ones to be examined on</legend>
+                  <legend className="kicker mb-2 text-muted-foreground">Extracted topics · pick what to be examined on</legend>
                   <div className="flex flex-wrap gap-2">
                     {item.topics.map((t) => {
                       const on = selected?.id === item.id && selected.topics.includes(t);

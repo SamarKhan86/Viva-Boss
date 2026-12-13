@@ -9,7 +9,6 @@ import { Spotlight } from "@/components/ui/spotlight";
 import { useTheme } from "next-themes";
 import Aurora from "@/components/react-bits/Aurora";
 import BlurText from "@/components/react-bits/BlurText";
-import ShinyText from "@/components/react-bits/ShinyText";
 import Magnet from "@/components/react-bits/Magnet";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +35,7 @@ const fadeUp = {
 
 export default function Landing() {
   const { resolvedTheme } = useTheme();
-  const light = resolvedTheme === "light";
+  const light = resolvedTheme !== "dark";
   return (
     <>
       <section className="relative overflow-hidden">
@@ -46,13 +45,9 @@ export default function Landing() {
         <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
           <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.08 } } }}>
-            <motion.p variants={fadeUp} className="mb-4 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-chart-3" />
-              <ShinyText text="Mock vivas for engineering labs" color={light ? "#6b6880" : "#a3a1b8"} shineColor={light ? "#1c1840" : "#ffffff"} speed={3} />
-            </motion.p>
-            <h1 className="font-heading text-5xl leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="font-heading font-semibold tracking-[-0.055em] text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-[3.6rem] xl:text-[4rem]">
               <BlurText text="Walk into your viva" trigger="load" delay={70} className="mr-[0.25em]" />
-              <BlurText text="already" trigger="load" delay={70} className="mr-[0.25em] italic text-primary" />
+              <BlurText text="already" trigger="load" delay={70} className="mr-[0.25em] text-primary" />
               <BlurText text="having sat it." trigger="load" delay={70} />
             </h1>
             <motion.p variants={fadeUp} className="mt-5 max-w-xl text-lg text-muted-foreground">
@@ -77,7 +72,8 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <h2 className="font-heading text-4xl tracking-tight">An examiner that actually listens</h2>
+        <p className="kicker text-primary">Features</p>
+        <h2 className="font-heading font-semibold tracking-[-0.055em] mt-3 text-4xl">An examiner that actually listens</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">Not a quiz bank. Every question depends on your last answer.</p>
         <motion.div
           className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -100,11 +96,12 @@ export default function Landing() {
 
       <section className="border-y bg-muted/50">
         <div className="mx-auto max-w-6xl px-4 py-20">
-          <h2 className="font-heading text-4xl tracking-tight">Four steps, about fifteen minutes</h2>
+          <p className="kicker text-primary">How it works</p>
+          <h2 className="font-heading font-semibold tracking-[-0.055em] mt-3 text-4xl">Four steps, about fifteen minutes</h2>
           <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s) => (
               <li key={s.n} className="border-t-2 border-primary pt-4">
-                <span className="font-mono text-sm text-primary">{s.n}</span>
+                <span className="kicker text-primary">Step {s.n}</span>
                 <h3 className="mt-1 font-medium">{s.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
               </li>
@@ -114,7 +111,7 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-24 text-center">
-        <h2 className="font-heading text-5xl tracking-tight">
+        <h2 className="font-heading font-semibold tracking-[-0.055em] text-5xl">
           <BlurText text="Your viva is coming either way." delay={60} className="justify-center" />
         </h2>
         <p className="mt-3 text-muted-foreground">Make this the second time you&apos;ve answered those questions.</p>

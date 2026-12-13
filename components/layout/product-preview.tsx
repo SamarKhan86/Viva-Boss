@@ -100,7 +100,7 @@ export function ProductPreview() {
 function Bubble({ who, me, children }: { who: string; me?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("flex flex-col gap-1", me && "items-end")}>
-      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{who}</span>
+      <span className="kicker text-muted-foreground">{who}</span>
       <p className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-sm", me ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>
         {children}
       </p>

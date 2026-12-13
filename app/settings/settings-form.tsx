@@ -91,7 +91,7 @@ export function SettingsForm() {
 function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium tracking-[-0.01em] normal-case text-foreground">{label}</Label>
       <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
   );

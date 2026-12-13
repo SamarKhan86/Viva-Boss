@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -127,6 +127,13 @@
   html {
     @apply font-sans;
   }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.045em;
+  }
+  label, [data-slot="card-title"] {
+    letter-spacing: -0.01em;
+  }
 }
 /* Theme transition: only colours, and only when the user allows motion. */
 @media (prefers-reduced-motion: no-preference) {
@@ -150,3 +157,17 @@
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
 }
+
+/* Small uppercase label, the "kicker" from our other sites. */
+@utility kicker {
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* Directional cursor: hide the native cursor only while the custom one is active. */
+html[data-directional-cursor], html[data-directional-cursor] * { cursor: none !important; }
+.directional-cursor { position: fixed; inset: 0 auto auto 0; z-index: 100; width: 48px; height: 48px; pointer-events: none; display: none; }
+html[data-directional-cursor] .directional-cursor { display: block; }
