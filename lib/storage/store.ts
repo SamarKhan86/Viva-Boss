@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { createClient } from "@supabase/supabase-js";
 import type { FinalReport, StudyMaterial, VivaSession } from "@/types/viva";
 
@@ -23,13 +24,18 @@ function database() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && key) return createClient(url, key, { auth: { persistSession: false } });
-  if (url || key || process.env.VERCEL) throw new Error("Supabase storage is not configured.");
+  if (url || key) throw new Error("Supabase storage is not configured.");
   return null;
+}
+
+// shortcut: on Vercel without Supabase, data lives in the instance's temp dir and can vanish; set SUPABASE_* for real persistence.
+function dataDir() {
+  return process.env.VERCEL ? join(tmpdir(), "viva-data") : join(process.cwd(), ".data");
 }
 
 function localPath(owner: string) {
   if (!/^[a-f0-9]{64}$/.test(owner)) throw new Error("Invalid workspace identifier.");
-  return join(process.cwd(), ".data", owner + ".json");
+  return join(dataDir(), owner + ".json");
 }
 
 function readLocal(owner: string): Snapshot {
