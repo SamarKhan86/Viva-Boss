@@ -1,5 +1,6 @@
 'use client';
 
+import { buildSimReport, saveSimReport } from '@/lib/voice/simReport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -63,6 +64,8 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   const [examState, setExamState] = useState<ExamState>('waiting');
   const [currentQuestion, setCurrentQuestion] = useState<VivaQuestion | null>(null);
   const [history, setHistory] = useState<VivaHistoryItem[]>([]);
+  // Same entries as history but always with feedback, for the simulated report.
+  const reportHistoryRef = useRef<VivaHistoryItem[]>([]);
   const [latestFeedback, setLatestFeedback] = useState<VivaFeedback | null>(null);
   const [answerDraft, setAnswerDraft] = useState('');
   const [language, setLanguage] = useState<VivaLanguage>(initialConfig.language);
@@ -145,6 +148,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
       setConfig(snapshot.config);
       setCurrentQuestion(snapshot.currentQuestion);
       setHistory(snapshot.history);
+      reportHistoryRef.current = snapshot.history;
       setRemainingSeconds(snapshot.remainingSeconds);
       setElapsedSeconds(snapshot.elapsedSeconds);
       setIsSimulatedMode(snapshot.isSimulatedMode);
@@ -193,6 +197,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         );
         setExamState('completed');
         clearSessionSnapshot();
+        if (useMock) saveSimReport(buildSimReport(activeSessionId, config, reportHistoryRef.current, elapsedSeconds));
         const reportPath = sanitizeReportUrl(result.reportUrl, activeSessionId);
         router.push(reportPath);
       } catch (err) {
@@ -204,7 +209,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         setExamState('error');
       }
     },
-    [elapsedSeconds, router, speechRecognition, speechSynthesis]
+    [config, elapsedSeconds, router, speechRecognition, speechSynthesis]
   );
 
   const startExam = useCallback(
@@ -221,6 +226,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
           setSessionId(response.sessionId);
           setCurrentQuestion(response.question);
           setHistory([]);
+          reportHistoryRef.current = [];
           setLatestFeedback(null);
           setAnswerDraft('');
           setRemainingSeconds(response.timeLimitSeconds || config.timeLimitSeconds);
@@ -282,9 +288,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         const feedbackForMode = config.mode === 'practice' ? (response.feedback ?? undefined) : undefined;
         setLatestFeedback(feedbackForMode ?? null);
 
-        setHistory((prev) => [
-          ...prev,
-          {
+        const entry: VivaHistoryItem = {
             questionId: currentQuestion.id,
             questionIndex: currentQuestion.index,
             questionText: currentQuestion.text,
@@ -293,8 +297,9 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
             skipped: false,
             timestamp: new Date().toISOString(),
             feedback: feedbackForMode,
-          },
-        ]);
+          };
+        reportHistoryRef.current = [...reportHistoryRef.current, { ...entry, feedback: response.feedback ?? undefined }];
+        setHistory((prev) => [...prev, entry]);
 
         setAnswerDraft('');
         speechRecognition.resetTranscript('');
@@ -361,9 +366,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         const feedbackForMode = config.mode === 'practice' ? (response.feedback ?? undefined) : undefined;
         setLatestFeedback(feedbackForMode ?? null);
 
-        setHistory((prev) => [
-          ...prev,
-          {
+        const entry: VivaHistoryItem = {
             questionId: currentQuestion.id,
             questionIndex: currentQuestion.index,
             questionText: currentQuestion.text,
@@ -372,8 +375,9 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
             skipped: true,
             timestamp: new Date().toISOString(),
             feedback: feedbackForMode,
-          },
-        ]);
+          };
+        reportHistoryRef.current = [...reportHistoryRef.current, { ...entry, feedback: response.feedback ?? undefined }];
+        setHistory((prev) => [...prev, entry]);
 
         setAnswerDraft('');
         speechRecognition.resetTranscript('');
