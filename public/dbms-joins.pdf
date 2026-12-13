@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 412 >>
+stream
+BT
+/F1 23 Tf
+56 746 Td
+(DBMS Lab Notes: SQL Joins) Tj
+/F1 12 Tf
+0 -38 Td
+(INNER JOIN returns only rows whose join keys match.) Tj
+0 -23 Td
+(LEFT JOIN keeps every row from the left table.) Tj
+0 -23 Td
+(For unmatched rows, right-table columns contain NULL.) Tj
+0 -23 Td
+(To count all customers and their orders, join customers to orders.) Tj
+0 -23 Td
+(Group by customer ID and count the non-null order IDs.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+773
+%%EOF
