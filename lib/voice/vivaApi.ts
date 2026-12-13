@@ -139,7 +139,7 @@ export async function requestServerSpeechAudio(
   signal?: AbortSignal
 ): Promise<Blob> {
   const controller = new AbortController();
-  const timeoutId = globalThis.setTimeout(() => controller.abort(), 10000);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 25000);
   const onExternalAbort = () => controller.abort();
   signal?.addEventListener('abort', onExternalAbort, { once: true });
 

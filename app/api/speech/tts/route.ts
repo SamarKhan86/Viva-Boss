@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 const ALLOWED_VOICES = new Set(["Kore", "Charon", "Puck", "Aoede", "Fenrir", "Leda"]);
 const MAX_TEXT_LENGTH = 1000;
-const TTS_TIMEOUT_MS = 10000;
+const TTS_TIMEOUT_MS = 25000;
 
 function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1, bitsPerSample = 16): Buffer {
   const byteRate = (sampleRate * channels * bitsPerSample) / 8;
