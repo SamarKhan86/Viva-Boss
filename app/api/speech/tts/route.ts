@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
 
   const clippedText = text.slice(0, MAX_TEXT_LENGTH);
-  const voiceId = process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+  const voiceId = process.env.ELEVENLABS_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
   const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_flash_v2_5";
   const endpoint = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`;
 
