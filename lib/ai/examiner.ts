@@ -109,6 +109,8 @@ async function ask<T extends z.ZodType>(
     return schema.parse(JSON.parse(choice.message.content));
   } catch (e) {
     if (e instanceof Fault) throw e;
+    const err = e as { status?: number; code?: string; message?: string };
+    console.error("[examiner] OpenAI call failed", err.status, err.code, err.message?.slice(0, 200));
     throw signal.aborted
       ? new Fault(504, "ai_timeout")
       : new Fault(502, "invalid_ai_response");
