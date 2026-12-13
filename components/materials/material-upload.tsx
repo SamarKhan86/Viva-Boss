@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Check, FileCode2, FileText, RotateCcw, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { processDocument, usingMockDocApi, type UploadInput } from "@/lib/api";
+import { processDocument, usingMockDocApi, type UploadInput } from "@/lib/frontend-api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

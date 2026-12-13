@@ -5,9 +5,9 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Vendored React Bits code mirrors latest props into refs on purpose; keep it identical to upstream.
+  // Vendored React Bits code and the speech hooks mirror latest values into refs on purpose.
   {
-    files: ["components/react-bits/**"],
+    files: ["components/react-bits/**", "hooks/**"],
     rules: { "react-hooks/refs": "off", "react-hooks/set-state-in-effect": "off" },
   },
   // Override default ignores of eslint-config-next.

@@ -1,6 +1,6 @@
 // MOCK DATA: stands in for Person 4's analytics/session API until it is ready.
 // Replace getDashboardData() in lib/api.ts, not the components.
-import type { DashboardData } from "@/types/viva";
+import type { DashboardData } from "@/types/frontend";
 
 export const MOCK_DASHBOARD: DashboardData = {
   overview: {

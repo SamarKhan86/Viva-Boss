@@ -77,3 +77,4 @@ export interface BrowserSpeechRecognition extends EventTarget {
 }
 
 export type BrowserSpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
+export type { VivaLanguage } from "@/types/exam";

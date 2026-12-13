@@ -1,75 +1,77 @@
-// Shared contract between modules. Coordinate changes with Person 4.
-
-export type Difficulty = "beginner" | "intermediate" | "advanced" | "adaptive";
-export type Examiner = "friendly" | "strict" | "technical" | "adaptive";
-export type InputMode = "voice" | "text";
-export type AssessmentMode = "practice" | "examination";
+export const dimensions = ["technicalAccuracy", "conceptualUnderstanding", "completeness", "clarity"] as const;
+export type Dimension = (typeof dimensions)[number];
+export type AssessmentMode = "ai" | "simulation";
+export type Verdict = "correct" | "partial" | "incorrect";
 
 export interface VivaConfig {
-  subject: string;
   topic: string;
-  difficulty: Difficulty;
+  difficulty: "foundation" | "intermediate" | "advanced";
   questionCount: number;
-  durationMinutes: number;
-  examiner: Examiner;
-  inputMode: InputMode;
-  language: string;
-  assessmentMode: AssessmentMode;
   materialId?: string;
+  practiceOnly?: boolean;
 }
 
-export interface VivaSession {
+export interface Question {
   id: string;
-  subject: string;
   topic: string;
-  examiner: Examiner;
-  assessmentMode: AssessmentMode;
-  score: number; // 0–100
-  questionCount: number;
-  durationMinutes: number;
-  completedAt: string; // ISO date
+  prompt: string;
+  sourceChunk?: number;
 }
 
-export interface TopicStat {
-  topic: string;
-  subject: string;
-  accuracy: number; // 0–100
-  attempts: number;
-}
-
-export interface PerformanceOverview {
-  averageScore: number;
-  sessionsCompleted: number;
-  minutesPractised: number;
-  streakDays: number;
-  scoreTrend: { label: string; score: number }[];
-}
-
-export interface Revision {
-  topic: string;
-  reason: string;
-  resource: string;
+export interface AnswerEvaluation {
+  questionId: string;
+  answer: string;
+  verdict: Verdict;
+  scores: Record<Dimension, number>;
+  feedback: string;
+  modelAnswer: string;
+  revision: string;
+  examiner?: { correctConcepts: string[]; missingConcepts: string[]; misconceptions: string[] };
 }
 
 export interface StudyMaterial {
   id: string;
   name: string;
-  kind: "pdf" | "txt" | "code" | "notes" | "lab";
-  sizeBytes: number;
+  text: string;
   uploadedAt: string;
-  topics: string[];
 }
 
-export interface DashboardData {
-  overview: PerformanceOverview;
-  recentSessions: VivaSession[];
-  weakTopics: TopicStat[];
-  revision: Revision[];
-  materials: StudyMaterial[];
+export interface VivaSession {
+  id: string;
+  config: VivaConfig;
+  mode: AssessmentMode;
+  startedAt: string;
+  completedAt?: string;
+  examinerPlan?: string[];
+  examinerDifficulty?: "easy" | "medium" | "hard";
+  questions: Question[];
+  evaluations: AnswerEvaluation[];
 }
 
-/** Response shape expected from Person 2's document-processing API. */
-export interface ProcessedDocument {
-  materialId: string;
-  topics: string[];
+export interface FinalReport {
+  id: string;
+  sessionId: string;
+  topic: string;
+  mode: AssessmentMode;
+  completedAt: string;
+  durationSeconds: number;
+  overallScore: number;
+  attempted: number;
+  verdicts: Record<Verdict, number>;
+  dimensions: Record<Dimension, number>;
+  topics: { topic: string; score: number; attempted: number }[];
+  strengths: string[];
+  weaknesses: string[];
+  recommendations: string[];
+  reviews: { question: Question; evaluation: AnswerEvaluation }[];
+}
+
+export interface SessionProgress {
+  sessionId: string;
+  mode: AssessmentMode;
+  question: Question | null;
+  answered: number;
+  questionCount: number;
+  feedback?: string;
+  reportId?: string;
 }

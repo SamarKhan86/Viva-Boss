@@ -24,7 +24,7 @@ function Fluid({ children }: { children: React.ReactNode }) {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+    <ThemeProvider attribute={["class", "data-theme"]} defaultTheme="light" enableSystem>
       {/* reducedMotion="user" makes every Framer Motion animation respect prefers-reduced-motion */}
       <MotionConfig reducedMotion="user">
         <Fluid>{children}</Fluid>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Mic, Timer } from "lucide-react";
-import type { Examiner } from "@/types/viva";
+import type { Examiner } from "@/types/frontend";
 import { cn } from "@/lib/utils";
 
 const SCRIPTS: Record<Examiner, { q: string; a: string; f: string }> = {
