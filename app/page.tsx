@@ -1,69 +1,113 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { ArrowRight, BrainCircuit, FileUp, Gauge, Languages, Mic, UserRoundCog } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ProductPreview } from "@/components/layout/product-preview";
+import { cn } from "@/lib/utils";
+
+const FEATURES = [
+  { icon: FileUp, title: "From your own lab", body: "Upload the lab manual, your code or pasted notes. Questions come from what you actually did." },
+  { icon: Mic, title: "Speak, don't type", body: "Answer out loud like the real thing, or switch to text when you're in a quiet library." },
+  { icon: UserRoundCog, title: "Four examiners", body: "Friendly, Strict, Technical or Adaptive. Rehearse against the one you dread most." },
+  { icon: Gauge, title: "Adaptive difficulty", body: "Nail an answer and the next one goes deeper. Stumble and it rebuilds the basics." },
+  { icon: BrainCircuit, title: "Knows your weak spots", body: "Every session feeds a map of shaky topics and a revision plan you can act on tonight." },
+  { icon: Languages, title: "Your language", body: "Practise in English, Hindi and more, with the same rigour." },
+];
+
+const STEPS = [
+  { n: "01", title: "Pick a topic", body: "Name the experiment or drop in your material." },
+  { n: "02", title: "Choose your examiner", body: "Set difficulty, duration and personality." },
+  { n: "03", title: "Face the viva", body: "Answer follow-ups that react to what you said." },
+  { n: "04", title: "Review and revise", body: "See your score, gaps and what to study next." },
+];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" as const } },
+};
+
+export default function Landing() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <section className="relative overflow-hidden">
+        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden />
+        <div className="pointer-events-none absolute -top-32 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.08 } } }}>
+            <motion.p variants={fadeUp} className="mb-4 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-chart-3" /> Mock vivas for engineering labs
+            </motion.p>
+            <motion.h1 variants={fadeUp} className="font-heading text-5xl leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+              Walk into your viva <em className="text-primary">already</em> having sat it.
+            </motion.h1>
+            <motion.p variants={fadeUp} className="mt-5 max-w-xl text-lg text-muted-foreground">
+              Viva Boss turns one lab topic into a full oral examination: an AI examiner that listens, follows up, and tells you exactly where you&apos;d lose marks.
+            </motion.p>
+            <motion.div variants={fadeUp} className="mt-8 flex flex-wrap gap-3">
+              <Link href="/setup/" className={cn(buttonVariants({ size: "lg" }), "group h-11 px-5 text-base")}>
+                Start viva <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link href="/dashboard/" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-base")}>
+                View dashboard
+              </Link>
+            </motion.div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
+            <ProductPreview />
+            <p className="mt-3 text-center text-xs text-muted-foreground">Try it: switch examiner personalities above.</p>
+          </motion.div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <h2 className="font-heading text-4xl tracking-tight">An examiner that actually listens</h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">Not a quiz bank. Every question depends on your last answer.</p>
+        <motion.div
+          className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-80px" }}
+          variants={{ show: { transition: { staggerChildren: 0.06 } } }}
+        >
+          {FEATURES.map((f) => (
+            <motion.div
+              key={f.title}
+              variants={fadeUp}
+              whileHover={{ y: -3 }}
+              className="rounded-xl border bg-card p-5 transition-shadow hover:shadow-lg hover:shadow-primary/5"
+            >
+              <f.icon className="size-5 text-primary" aria-hidden />
+              <h3 className="mt-3 font-medium">{f.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
+            </motion.div>
+          ))}
+        </motion.div>
+      </section>
+
+      <section className="border-y bg-muted/50">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <h2 className="font-heading text-4xl tracking-tight">Four steps, about fifteen minutes</h2>
+          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s) => (
+              <li key={s.n} className="border-t-2 border-primary pt-4">
+                <span className="font-mono text-sm text-primary">{s.n}</span>
+                <h3 className="mt-1 font-medium">{s.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
+              </li>
+            ))}
+          </ol>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-24 text-center">
+        <h2 className="font-heading text-5xl tracking-tight">Your viva is coming either way.</h2>
+        <p className="mt-3 text-muted-foreground">Make this the second time you&apos;ve answered those questions.</p>
+        <Link href="/setup/" className={cn(buttonVariants({ size: "lg" }), "mt-8 h-11 px-6 text-base")}>
+          Start a mock viva <ArrowRight />
+        </Link>
+      </section>
+    </>
   );
 }
