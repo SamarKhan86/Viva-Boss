@@ -1,4 +1,18 @@
 import OpenAI from "openai";
+
+/** Gemini (via its OpenAI-compatible endpoint) when GEMINI_API_KEY is set, otherwise OpenAI. */
+export function aiProvider() {
+  if (process.env.GEMINI_API_KEY)
+    return {
+      name: "gemini" as const,
+      key: process.env.GEMINI_API_KEY,
+      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      model: process.env.GEMINI_MODEL || "gemini-flash-latest",
+    };
+  if (process.env.OPENAI_API_KEY)
+    return { name: "openai" as const, key: process.env.OPENAI_API_KEY, baseURL: undefined, model: process.env.OPENAI_MODEL || "gpt-4.1-mini" };
+  return null;
+}
 import { z } from "zod";
 import {
   levels,
@@ -61,15 +75,15 @@ async function ask<T extends z.ZodType>(
   instruction: string,
   data: unknown,
 ): Promise<z.output<T>> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Fault(503, "ai_unconfigured");
+  const provider = aiProvider();
+  if (!provider) throw new Fault(503, "ai_unconfigured");
   const { subject, topic, personality, misconceptions } = s.settings;
   const signal = AbortSignal.timeout(15000);
   try {
-    const client = new OpenAI({ apiKey: key, maxRetries: 0 });
+    const client = new OpenAI({ apiKey: provider.key, baseURL: provider.baseURL, maxRetries: 0 });
     const response = await client.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      store: false,
+      model: provider.model,
+      ...(provider.name === "openai" && { store: false }),
       max_completion_tokens: 1600,
       messages: [
         {

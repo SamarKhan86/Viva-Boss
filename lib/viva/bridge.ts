@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { HttpError, workspaceOwner } from "@/lib/api";
 import { makeReport } from "@/lib/analytics/report";
 import { evaluate, firstQuestion } from "@/lib/exam";
+import { aiProvider } from "@/lib/ai/examiner";
 import { readWorkspace, saveWorkspace } from "@/lib/storage/store";
 import type { AnswerEvaluation, Question, VivaSession } from "@/types/viva";
 import type { VivaConfig as ExamConfig, VivaDifficulty, VivaFeedback, VivaQuestion } from "@/types/exam";
@@ -52,7 +53,7 @@ export async function startExam(config: ExamConfig) {
       difficulty: toAnalytics[config.difficulty] ?? "intermediate",
       questionCount: Math.min(10, Math.max(1, Math.round(config.totalQuestions) || 5)),
     },
-    mode: process.env.OPENAI_API_KEY ? "ai" : "simulation",
+    mode: aiProvider() ? "ai" : "simulation",
     startedAt: new Date().toISOString(),
     questions: [],
     evaluations: [],

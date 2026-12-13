@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { handleApi, HttpError, json, workspaceOwner } from "@/lib/api";
 import { firstQuestion } from "@/lib/exam";
+import { aiProvider } from "@/lib/ai/examiner";
 import { readWorkspace, saveWorkspace } from "@/lib/storage/store";
 import { progress } from "@/lib/progress";
 import type { VivaSession } from "@/types/viva";
@@ -25,7 +26,7 @@ export function POST(request: Request) {
     const session: VivaSession = {
       id: randomUUID(),
       config,
-      mode: process.env.OPENAI_API_KEY && !config.practiceOnly ? "ai" : "simulation",
+      mode: aiProvider() && !config.practiceOnly ? "ai" : "simulation",
       startedAt: new Date().toISOString(),
       questions: [],
       evaluations: [],
