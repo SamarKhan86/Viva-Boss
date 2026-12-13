@@ -15,7 +15,7 @@ const DEFAULT_CONFIG: VivaConfig = {
   timeLimitSeconds: 600,
   language: 'en-US',
   useMockApi: false,
-  useServerSpeech: true,
+  useServerSpeech: false,
 };
 
 function parseMode(val: string | null): VivaMode {
@@ -70,14 +70,6 @@ function VivaPageContent() {
           ? true
           : (handoff.useMockApi ?? DEFAULT_CONFIG.useMockApi);
 
-    const serverSpeechParam = searchParams.get('serverSpeech');
-    const useServerSpeech =
-      serverSpeechParam === '0'
-        ? false
-        : serverSpeechParam === '1'
-          ? true
-          : (handoff.useServerSpeech ?? DEFAULT_CONFIG.useServerSpeech);
-
     return {
       subject: sanitizeLabel(searchParams.get('subject') ?? handoff.subject, DEFAULT_CONFIG.subject),
       topic: sanitizeLabel(searchParams.get('topic') ?? handoff.topic, DEFAULT_CONFIG.topic),
@@ -103,7 +95,7 @@ function VivaPageContent() {
         ? parseLanguage(searchParams.get('lang'))
         : (handoff.language ?? DEFAULT_CONFIG.language),
       useMockApi,
-      useServerSpeech,
+      useServerSpeech: false,
     };
   }, [searchParams]);
 
