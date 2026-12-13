@@ -2,8 +2,52 @@ import { NextResponse } from "next/server";
 
 const MAX_TEXT_LENGTH = 1000;
 const TTS_TIMEOUT_MS = 12000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQUESTS = 20;
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(clientKey: string): boolean {
+  const now = Date.now();
+  const entry = rateBuckets.get(clientKey);
+  if (!entry || now >= entry.resetAt) {
+    rateBuckets.set(clientKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    if (rateBuckets.size > 500) {
+      for (const [key, val] of rateBuckets) {
+        if (now >= val.resetAt) rateBuckets.delete(key);
+      }
+    }
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > RATE_MAX_REQUESTS;
+}
+
+function isAllowedOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  const host = request.headers.get("host");
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
+  }
+
+  const clientIp =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "local";
+  if (isRateLimited(clientIp)) {
+    return NextResponse.json({ error: "tts_rate_limited" }, { status: 429 });
+  }
+
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "tts_unconfigured" }, { status: 503 });

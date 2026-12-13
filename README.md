@@ -14,6 +14,7 @@ Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powere
 - **Source-Grounded Probing:** When study materials (PDF, TXT, or code) are uploaded, questions and grading are pinned to retrieved source chunks.
 - **Structured Rubric Grading:** Evaluates answers across `accuracy`, `understanding`, `completeness`, and `clarity` using strict JSON schema output.
 - **Zero Client Key Exposure:** The AI API key is read exclusively on the server (`process.env.GEMINI_API_KEY` in `.env.local` or deployment env vars) and is never exposed to the browser.
+- **Neural Voice Narration (ElevenLabs + Fallback):** Server-side `/api/speech/tts` uses `ELEVENLABS_API_KEY` (`eleven_flash_v2_5`, default voice `EXAVITQu4vr4xnSDxMaL` / Sarah) with in-memory repeat caching, same-origin enforcement, and per-IP rate limiting, falling back automatically to upgraded browser voices (`Google US English` / `Natural`).
 - **Graceful Simulated Fallback:** When no API key is configured, Viva-Boss falls back to clearly labelled simulated responses so the UI and examination flow remain testable offline.
 
 ---
@@ -40,10 +41,13 @@ Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powere
    ```bash
    npm install
    ```
-2. Configure your AI API key in `.env.local` (copied from `.env.example`):
+2. Configure your server-side API keys in `.env.local` (copied from `.env.example`):
    ```env
-   GEMINI_API_KEY=your-api-key-here
+   GEMINI_API_KEY=your-gemini-api-key
    GEMINI_MODEL=gemini-3.5-flash-lite
+   ELEVENLABS_API_KEY=your-elevenlabs-api-key
+   ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
+   ELEVENLABS_MODEL_ID=eleven_flash_v2_5
    ```
 3. Run the app and checks:
    ```bash
@@ -54,3 +58,13 @@ Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powere
    npm run test:integration  # Node integration tests
    npm run build             # Production build
    ```
+
+---
+
+## Deployment & Rollback
+
+- **Vercel Environment Variables:** Set `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` (optional: `GEMINI_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in Project Settings → Environment Variables.
+- **Rollback:** Revert the offending commit on `main` and push to trigger an automatic Vercel redeploy:
+  ```bash
+  git revert <commit-sha> && git push origin main
+  ```
