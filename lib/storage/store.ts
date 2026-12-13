@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createClient } from "@supabase/supabase-js";
+import { del, get, put } from "@vercel/blob";
 import type { FinalReport, StudyMaterial, VivaSession } from "@/types/viva";
 
 interface Workspace {
@@ -47,7 +48,18 @@ function readLocal(owner: string): Snapshot {
   }
 }
 
+// Vercel Blob: shared across serverless instances, used when Supabase is not configured.
+const useBlob = () => !process.env.SUPABASE_URL && !!process.env.BLOB_READ_WRITE_TOKEN;
+const blobPath = (owner: string) => "workspaces/" + localPath(owner).split("/").pop();
+
+async function readBlob(owner: string): Promise<Snapshot> {
+  const result = await get(blobPath(owner), { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200) return empty();
+  return JSON.parse(await new Response(result.stream).text()) as Snapshot;
+}
+
 export async function readWorkspace(owner: string): Promise<Snapshot> {
+  if (useBlob()) return readBlob(owner);
   const client = database();
   if (!client) return readLocal(owner);
 
@@ -58,8 +70,14 @@ export async function readWorkspace(owner: string): Promise<Snapshot> {
 }
 
 export async function saveWorkspace(owner: string, previous: Snapshot): Promise<boolean> {
-  const client = database();
   const next = { revision: randomUUID(), data: previous.data };
+  if (useBlob()) {
+    // shortcut: read-then-write revision check, not atomic; concurrent writes from one browser are rare.
+    if ((await readBlob(owner)).revision !== previous.revision) return false;
+    await put(blobPath(owner), JSON.stringify(next), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+    return true;
+  }
+  const client = database();
   if (!client) {
     if (readLocal(owner).revision !== previous.revision) return false;
     const path = localPath(owner);
@@ -84,6 +102,7 @@ export async function saveWorkspace(owner: string, previous: Snapshot): Promise<
 }
 
 export async function deleteWorkspace(owner: string): Promise<void> {
+  if (useBlob()) return del(blobPath(owner));
   const client = database();
   if (!client) {
     try {
