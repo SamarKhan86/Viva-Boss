@@ -64,7 +64,7 @@ export async function saveWorkspace(owner: string, previous: Snapshot): Promise<
     if (readLocal(owner).revision !== previous.revision) return false;
     const path = localPath(owner);
     const temporary = path + "." + next.revision;
-    mkdirSync(join(process.cwd(), ".data"), { recursive: true, mode: 0o700 });
+    mkdirSync(dataDir(), { recursive: true, mode: 0o700 });
     writeFileSync(temporary, JSON.stringify(next), { mode: 0o600 });
     renameSync(temporary, path);
     return true;
