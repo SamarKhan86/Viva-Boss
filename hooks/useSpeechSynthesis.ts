@@ -44,6 +44,9 @@ export function useSpeechSynthesis({
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, Blob>>(new Map());
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const speakIdRef = useRef(0);
   const speakingRef = useRef(false);
   const onSpeakStartRef = useRef(onSpeakStart);
   const onSpeakEndRef = useRef(onSpeakEnd);
@@ -76,6 +79,10 @@ export function useSpeechSynthesis({
   }, [language]);
 
   const stop = useCallback(() => {
+    speakIdRef.current += 1;
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+
     const wasSpeaking = speakingRef.current;
     speakingRef.current = false;
 
@@ -104,15 +111,40 @@ export function useSpeechSynthesis({
       }
 
       stop();
+      const currentSpeakId = ++speakIdRef.current;
+      const cacheKey = text.trim();
 
       if (useServerSpeech) {
         try {
           speakingRef.current = true;
           onSpeakStartRef.current?.();
           setIsSpeaking(true);
-          const blob = await requestServerSpeechAudio(text, rate);
+
+          let blob = audioCacheRef.current.get(cacheKey);
+          if (!blob) {
+            const abortController = new AbortController();
+            ttsAbortRef.current = abortController;
+            blob = await requestServerSpeechAudio(cacheKey, rate, abortController.signal);
+            ttsAbortRef.current = null;
+            if (currentSpeakId !== speakIdRef.current) {
+              return;
+            }
+            if (audioCacheRef.current.size >= 10) {
+              const oldestKey = audioCacheRef.current.keys().next().value;
+              if (oldestKey !== undefined) {
+                audioCacheRef.current.delete(oldestKey);
+              }
+            }
+            audioCacheRef.current.set(cacheKey, blob);
+          }
+
+          if (currentSpeakId !== speakIdRef.current) {
+            return;
+          }
+
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
+          audio.playbackRate = rate;
           audioRef.current = audio;
           audio.onended = () => {
             URL.revokeObjectURL(url);
@@ -129,6 +161,9 @@ export function useSpeechSynthesis({
           await audio.play();
           return;
         } catch {
+          if (currentSpeakId !== speakIdRef.current) {
+            return;
+          }
           // Fall back cleanly to browser Speech Synthesis
           speakingRef.current = false;
           setIsSpeaking(false);

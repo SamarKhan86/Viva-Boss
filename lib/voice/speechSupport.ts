@@ -48,6 +48,31 @@ export function getBrowserSpeechSupport(): BrowserSpeechSupport {
   };
 }
 
+function scoreVoice(voice: SpeechSynthesisVoice, language: VivaLanguage): number {
+  const normalizedTarget = language.toLowerCase();
+  const baseLang = normalizedTarget.split('-')[0];
+  const voiceLang = voice.lang.toLowerCase();
+  const name = voice.name.toLowerCase();
+
+  let score = 0;
+
+  if (voiceLang === normalizedTarget) {
+    score += 100;
+  } else if (voiceLang.startsWith(baseLang)) {
+    score += 50;
+  }
+
+  if (name.includes('natural')) score += 40;
+  if (name.includes('online')) score += 30;
+  if (name.includes('google')) score += 25;
+  if (/(neural|wavenet|studio|enhanced|premium|siri)/i.test(name)) score += 20;
+  if (!voice.localService) score += 10;
+  if (/microsoft (david|zira|mark|hazel|george)/i.test(name)) score -= 20;
+  if (voice.default) score += 5;
+
+  return score;
+}
+
 export function selectPreferredVoice(
   voices: SpeechSynthesisVoice[],
   language: VivaLanguage
@@ -56,18 +81,16 @@ export function selectPreferredVoice(
     return null;
   }
 
-  const normalizedTarget = language.toLowerCase();
-  const baseLang = normalizedTarget.split('-')[0];
+  let bestVoice = voices[0];
+  let bestScore = scoreVoice(bestVoice, language);
 
-  const exactMatch = voices.find((voice) => voice.lang.toLowerCase() === normalizedTarget);
-  if (exactMatch) {
-    return exactMatch;
+  for (let i = 1; i < voices.length; i += 1) {
+    const candidateScore = scoreVoice(voices[i], language);
+    if (candidateScore > bestScore) {
+      bestVoice = voices[i];
+      bestScore = candidateScore;
+    }
   }
 
-  const baseMatch = voices.find((voice) => voice.lang.toLowerCase().startsWith(baseLang));
-  if (baseMatch) {
-    return baseMatch;
-  }
-
-  return voices.find((voice) => voice.default) ?? voices[0];
+  return bestVoice;
 }

@@ -133,16 +133,31 @@ export async function finishVivaSession(
 /**
  * Optional server-side OpenAI TTS endpoint helper (only called when config.useServerSpeech is enabled).
  */
-export async function requestServerSpeechAudio(text: string, speed = 1): Promise<Blob> {
-  const response = await fetch('/api/speech/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, speed }),
-  });
-  if (!response.ok) {
-    throw new VivaApiError(`Speech synthesis service error (${response.status}).`, {
-      status: response.status,
+export async function requestServerSpeechAudio(
+  text: string,
+  speed = 1,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 10000);
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    const response = await fetch('/api/speech/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, speed }),
+      signal: controller.signal,
     });
+    if (!response.ok) {
+      throw new VivaApiError(`Speech synthesis service error (${response.status}).`, {
+        status: response.status,
+      });
+    }
+    return response.blob();
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onExternalAbort);
   }
-  return response.blob();
 }

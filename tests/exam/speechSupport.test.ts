@@ -49,4 +49,17 @@ describe('speechSupport', () => {
     expect(selectPreferredVoice(voices, 'en-IN')?.voiceURI).toBe('us');
     expect(selectPreferredVoice([], 'en-US')).toBeNull();
   });
+
+  it('prefers natural/Google voices over legacy robotic Microsoft desktop voices', () => {
+    const voices = [
+      { lang: 'en-US', name: 'Microsoft David Desktop - English (United States)', default: true, localService: true, voiceURI: 'david' },
+      { lang: 'en-US', name: 'Google US English', default: false, localService: false, voiceURI: 'google-us' },
+      { lang: 'en-US', name: 'Microsoft Aria Online (Natural) - English (United States)', default: false, localService: false, voiceURI: 'aria' },
+    ] as SpeechSynthesisVoice[];
+
+    expect(selectPreferredVoice(voices, 'en-US')?.voiceURI).toBe('aria');
+
+    const withoutAria = voices.filter((v) => v.voiceURI !== 'aria');
+    expect(selectPreferredVoice(withoutAria, 'en-US')?.voiceURI).toBe('google-us');
+  });
 });
