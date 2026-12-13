@@ -200,3 +200,8 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
   .panel { break-inside: avoid; }
   details:not([open])::details-content { content-visibility: visible; height: auto; }
 }
+
+.file-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; }
+.file-selection > span { overflow-wrap: anywhere; }
+.file-selection > button, .upload summary { color: var(--accent); cursor: pointer; font-weight: 640; }
+.upload details textarea { margin-top: 7px; }

@@ -39,3 +39,5 @@ npm run build
 With the app running locally, run `VIVA_TEST_URL=http://localhost:3000 npm test` to exercise PDF extraction, adaptive questions, reports, session isolation, and deletion. The HTTP test creates and deletes its own browser workspace.
 
 [Two-minute demo and architecture](PRESENTATION.md)
+
+The integration on `feature/analytics` uses the examiner's generation and grading logic from `feature/ai-engine`, the browser dictation hook from `feature/live-exam`, and the drag-and-drop and paste flows from `feature/frontend`. The teammate branches expose distinct provisional APIs, so this branch adapts the modules to one server contract and one report store.

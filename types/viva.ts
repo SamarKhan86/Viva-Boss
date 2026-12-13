@@ -15,6 +15,7 @@ export interface Question {
   id: string;
   topic: string;
   prompt: string;
+  sourceChunk?: number;
 }
 
 export interface AnswerEvaluation {
@@ -25,6 +26,7 @@ export interface AnswerEvaluation {
   feedback: string;
   modelAnswer: string;
   revision: string;
+  examiner?: { correctConcepts: string[]; missingConcepts: string[]; misconceptions: string[] };
 }
 
 export interface StudyMaterial {
@@ -40,6 +42,8 @@ export interface VivaSession {
   mode: AssessmentMode;
   startedAt: string;
   completedAt?: string;
+  examinerPlan?: string[];
+  examinerDifficulty?: "easy" | "medium" | "hard";
   questions: Question[];
   evaluations: AnswerEvaluation[];
 }

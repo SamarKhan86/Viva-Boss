@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, AudioLines, BookOpen, FileUp, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, AudioLines, BookOpen, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Upload } from "@/components/materials/upload";
+import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { jsonPost, requestJson } from "@/lib/client-api";
 import type { SessionProgress, VivaConfig } from "@/types/viva";
-
-interface Recognition {
-  lang: string;
-  onresult: null | ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void);
-  onerror: null | (() => void);
-  onend: null | (() => void);
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-
-function recognitionConstructor() {
-  const browser = window as Window & {
-    SpeechRecognition?: new () => Recognition;
-    webkitSpeechRecognition?: new () => Recognition;
-  };
-  return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-}
 
 export function VivaPractice({ initialTopic }: { initialTopic: string }) {
   const router = useRouter();
@@ -35,11 +19,14 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState("");
-  const [listening, setListening] = useState(false);
-  const voice = useRef<Recognition | null>(null);
+  const voice = useSpeechRecognition({
+    language: "en-IN",
+    disabled: pending,
+    onTranscriptChange: (transcript) => setAnswer(transcript.slice(0, 4000)),
+  });
+  const listening = voice.isListening;
 
   useEffect(() => () => {
-    voice.current?.abort();
     window.speechSynthesis?.cancel();
   }, []);
 
@@ -89,6 +76,7 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
         jsonPost({ questionId: session.question.id, answer }),
       );
       setSession(next);
+      voice.resetTranscript();
       setAnswer("");
       if (next.reportId) router.push("/report/" + next.reportId);
     } catch (error) {
@@ -99,34 +87,12 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
   }
 
   function dictate() {
-    if (listening) {
-      voice.current?.stop();
-      return;
-    }
     setError("");
-    const Recognition = recognitionConstructor();
-    if (!Recognition) {
-      setError("Voice input is unavailable in this browser. You can type your answer below.");
-      return;
-    }
-    const recognition = new Recognition();
-    voice.current = recognition;
-    recognition.lang = "en-IN";
-    recognition.onresult = (event) => {
-      const transcription = event.results[0]?.[0]?.transcript;
-      if (transcription) setAnswer((previous) => (previous + " " + transcription).trim().slice(0, 4000));
-    };
-    recognition.onerror = () => setError("The microphone could not transcribe your answer. Check permissions or type it below.");
-    recognition.onend = () => {
-      voice.current = null;
-      setListening(false);
-    };
-    try {
-      recognition.start();
-      setListening(true);
-    } catch {
-      voice.current = null;
-      setError("The microphone is unavailable. Type your answer below.");
+    if (listening) {
+      voice.stopListening();
+    } else {
+      window.speechSynthesis?.cancel();
+      void voice.startListening(answer);
     }
   }
 
@@ -135,6 +101,7 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
       setError("Question playback is unavailable in this browser.");
       return;
     }
+    voice.stopListening();
     window.speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(session.question.prompt);
     speech.lang = "en-IN";
@@ -165,7 +132,7 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
           <label htmlFor="answer">Your answer</label>
           <textarea id="answer" required maxLength={4000} rows={6} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Explain it in your own words…" />
           <p className="hint">Voice input uses your browser’s speech service. You can edit the transcript before submitting.</p>
-          {error && <p className="error-note" role="alert">{error}</p>}
+          {(error || voice.errorMessage) && <p className="error-note" role="alert">{error || voice.errorMessage}</p>}
           <div className="actions">
             <Button variant="secondary" onClick={dictate} disabled={pending}>{listening ? <Square size={16} /> : <Mic size={17} />}{listening ? "Stop recording" : "Dictate answer"}</Button>
             <Button type="submit" disabled={pending || listening || !answer.trim()}>{pending ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />} {pending ? "Evaluating…" : "Submit answer"}</Button>
@@ -206,11 +173,8 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
             </select>
           </div>
         </div>
-        <div className="upload">
-          <label htmlFor="materials"><FileUp size={18} /> Study material <span>Optional</span></label>
-          <input id="materials" type="file" accept=".pdf,.txt" onChange={(event) => setFile(event.target.files?.[0])} />
-          <p className="hint">{file && material?.file === file ? material.characters + " characters extracted" : "PDF with selectable text or TXT, up to 4 MB"}</p>
-        </div>
+        <Upload disabled={pending} onMaterial={setFile}
+          extractedCharacters={file && material?.file === file ? material.characters : undefined} />
         {simulation === false && (
           <label className="check">
             <input type="checkbox" checked={form.practiceOnly ?? false} onChange={(event) => setForm({ ...form, practiceOnly: event.target.checked })} />
