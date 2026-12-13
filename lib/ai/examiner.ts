@@ -1,17 +1,15 @@
 import OpenAI from "openai";
 
-/** Gemini (via its OpenAI-compatible endpoint) when GEMINI_API_KEY is set, otherwise OpenAI. */
+/** The AI examiner runs on Gemini through its OpenAI-compatible endpoint. */
 export function aiProvider() {
-  if (process.env.GEMINI_API_KEY)
-    return {
-      name: "gemini" as const,
-      key: process.env.GEMINI_API_KEY,
-      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-      model: process.env.GEMINI_MODEL || "gemini-flash-latest",
-    };
-  if (process.env.OPENAI_API_KEY)
-    return { name: "openai" as const, key: process.env.OPENAI_API_KEY, baseURL: undefined, model: process.env.OPENAI_MODEL || "gpt-4.1-mini" };
-  return null;
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  return {
+    key,
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    // Lightest model; with minimal reasoning it answers in under a second.
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+  };
 }
 import { z } from "zod";
 import {
@@ -78,13 +76,12 @@ async function ask<T extends z.ZodType>(
   const provider = aiProvider();
   if (!provider) throw new Fault(503, "ai_unconfigured");
   const { subject, topic, personality, misconceptions } = s.settings;
-  // Gemini spends longer before answering, so it gets more time.
-  const signal = AbortSignal.timeout(provider.name === "gemini" ? 30000 : 15000);
+  const signal = AbortSignal.timeout(20000);
   try {
     const client = new OpenAI({ apiKey: provider.key, baseURL: provider.baseURL, maxRetries: 0 });
     const response = await client.chat.completions.create({
       model: provider.model,
-      ...(provider.name === "openai" ? { store: false } : { reasoning_effort: "low" as const }),
+      reasoning_effort: "minimal",
       max_completion_tokens: 1600,
       messages: [
         {
@@ -125,7 +122,7 @@ async function ask<T extends z.ZodType>(
   } catch (e) {
     if (e instanceof Fault) throw e;
     const err = e as { status?: number; code?: string; message?: string };
-    console.error("[examiner] OpenAI call failed", err.status, err.code, err.message?.slice(0, 200));
+    console.error("[examiner] Gemini call failed", err.status, err.code, err.message?.slice(0, 200));
     throw signal.aborted
       ? new Fault(504, "ai_timeout")
       : new Fault(502, "invalid_ai_response");
