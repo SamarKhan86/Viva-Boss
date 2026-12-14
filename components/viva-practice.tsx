@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, AudioLines, BookOpen, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -19,12 +19,25 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState("");
+  const answerRef = useRef<HTMLTextAreaElement | null>(null);
   const voice = useSpeechRecognition({
     language: "en-IN",
     disabled: pending,
     onTranscriptChange: (transcript) => setAnswer(transcript.slice(0, 4000)),
   });
   const listening = voice.isListening;
+
+  useEffect(() => {
+    if (listening && !pending && answerRef.current) {
+      answerRef.current.focus();
+      const len = answerRef.current.value.length;
+      try {
+        answerRef.current.setSelectionRange(len, len);
+      } catch {
+        // Ignore selection errors in unsupported environments
+      }
+    }
+  }, [listening, pending]);
 
   useEffect(() => () => {
     window.speechSynthesis?.cancel();
@@ -130,11 +143,28 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
             <button className="icon-button" type="button" aria-label="Read question aloud" onClick={speak}><Volume2 size={20} /></button>
           </div>
           <label htmlFor="answer">Your answer</label>
-          <textarea id="answer" required maxLength={4000} rows={6} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Explain it in your own words…" />
+          <textarea
+            ref={answerRef}
+            id="answer"
+            required
+            maxLength={4000}
+            rows={6}
+            value={answer}
+            onChange={(event) => {
+              setAnswer(event.target.value);
+              voice.syncManualEdit(event.target.value);
+            }}
+            placeholder="Explain it in your own words…"
+          />
+          {voice.interimTranscript && (
+            <p className="hint" aria-live="polite">
+              Live transcript: {voice.interimTranscript}
+            </p>
+          )}
           <p className="hint">Voice input uses your browser’s speech service. You can edit the transcript before submitting.</p>
           {(error || voice.errorMessage) && <p className="error-note" role="alert">{error || voice.errorMessage}</p>}
           <div className="actions">
-            <Button variant="secondary" onClick={dictate} disabled={pending}>{listening ? <Square size={16} /> : <Mic size={17} />}{listening ? "Stop recording" : "Dictate answer"}</Button>
+            <Button variant="secondary" type="button" onClick={dictate} disabled={pending}>{listening ? <Square size={16} /> : <Mic size={17} />}{listening ? "Stop recording" : "Dictate answer"}</Button>
             <Button type="submit" disabled={pending || listening || !answer.trim()}>{pending ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />} {pending ? "Evaluating…" : "Submit answer"}</Button>
           </div>
         </form>

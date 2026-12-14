@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Send, SkipForward } from 'lucide-react';
 import { MicrophoneControls } from '@/components/voice/MicrophoneControls';
 import type { MicPermissionState } from '@/lib/voice/types';
@@ -22,7 +22,7 @@ export interface AnswerComposerProps {
     errorMessage: string | null;
     language: VivaLanguage;
     onLanguageChange: (lang: VivaLanguage) => void;
-    onRequestPermission: () => Promise<boolean>;
+    onRequestPermission?: () => Promise<boolean>;
     onToggleListening: () => void;
   };
 }
@@ -36,7 +36,23 @@ export function AnswerComposer({
   isDisabled,
   speech,
 }: AnswerComposerProps) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const canSubmit = answerDraft.trim().length > 0 && !isSubmitting && !isDisabled;
+
+  useEffect(() => {
+    if (speech.isListening && !isSubmitting && !isDisabled) {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        try {
+          el.setSelectionRange(len, len);
+        } catch {
+          // Ignore selection errors in unsupported environments
+        }
+      }
+    }
+  }, [isDisabled, isSubmitting, speech.isListening]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && canSubmit) {
@@ -67,7 +83,13 @@ export function AnswerComposer({
         <label htmlFor="viva-answer-input" className="sr-only">
           Your answer
         </label>
+        {speech.isListening && (
+          <p className="mb-1.5 text-[11px] font-medium text-emerald-400" role="status">
+            Listening — speak now or edit directly in the box below
+          </p>
+        )}
         <textarea
+          ref={textareaRef}
           id="viva-answer-input"
           value={answerDraft}
           onChange={(e) => onAnswerChange(e.target.value)}
@@ -75,7 +97,11 @@ export function AnswerComposer({
           disabled={isSubmitting || isDisabled}
           rows={5}
           placeholder="Speak using the microphone or type your answer here. You can edit the transcript before submitting (Ctrl+Enter to submit)."
-          className="w-full resize-y rounded-md border border-zinc-800 bg-[#0f0f11] px-3.5 py-2.5 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none disabled:opacity-60"
+          className={`w-full resize-y rounded-md border bg-[#0f0f11] px-3.5 py-2.5 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none disabled:opacity-60 ${
+            speech.isListening
+              ? 'border-emerald-500/60 ring-1 ring-emerald-500/25 focus:border-emerald-400'
+              : 'border-zinc-800 focus:border-amber-500/60'
+          }`}
         />
       </div>
 

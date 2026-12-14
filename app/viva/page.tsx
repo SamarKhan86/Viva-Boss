@@ -13,7 +13,7 @@ const DEFAULT_CONFIG: VivaConfig = {
   difficulty: 'medium',
   totalQuestions: 5,
   timeLimitSeconds: 600,
-  language: 'en-US',
+  language: 'en-IN',
   useMockApi: false,
   useServerSpeech: true,
 };
@@ -30,10 +30,10 @@ function parseDifficulty(val: string | null): VivaDifficulty {
 }
 
 function parseLanguage(val: string | null): VivaLanguage {
-  if (val === 'en-IN' || val === 'hi-IN') {
+  if (val === 'en-US' || val === 'hi-IN') {
     return val;
   }
-  return 'en-US';
+  return 'en-IN';
 }
 
 function sanitizeLabel(value: string | null | undefined, fallback: string): string {

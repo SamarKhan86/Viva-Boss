@@ -67,7 +67,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   // Same entries as history but always with feedback, for the simulated report.
   const reportHistoryRef = useRef<VivaHistoryItem[]>([]);
   const [latestFeedback, setLatestFeedback] = useState<VivaFeedback | null>(null);
-  const [answerDraft, setAnswerDraft] = useState('');
+  const [answerDraft, setAnswerDraftState] = useState('');
   const [language, setLanguage] = useState<VivaLanguage>(initialConfig.language);
   const [remainingSeconds, setRemainingSeconds] = useState(initialConfig.timeLimitSeconds);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -96,14 +96,23 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     language,
     disabled: speechSynthesis.isSpeaking || isSubmitting || examState === 'completed',
     onTranscriptChange: (combined) => {
-      setAnswerDraft(combined);
+      setAnswerDraftState(combined);
     },
   });
 
   const stopListening = speechRecognition.stopListening;
   const resetTranscript = speechRecognition.resetTranscript;
+  const syncManualEdit = speechRecognition.syncManualEdit;
   const speakText = speechSynthesis.speak;
   const stopSpeaking = speechSynthesis.stop;
+
+  const setAnswerDraft = useCallback(
+    (text: string) => {
+      setAnswerDraftState(text);
+      syncManualEdit(text);
+    },
+    [syncManualEdit]
+  );
 
   // Sync listening state cleanly with examState when mic is active and AI is not speaking
   useEffect(() => {
@@ -228,7 +237,8 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
           setHistory([]);
           reportHistoryRef.current = [];
           setLatestFeedback(null);
-          setAnswerDraft('');
+          setAnswerDraftState('');
+          resetTranscript('');
           setRemainingSeconds(response.timeLimitSeconds || config.timeLimitSeconds);
           setElapsedSeconds(0);
           questionStartElapsedRef.current = 0;
@@ -251,7 +261,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
       lastActionRef.current = runStart;
       await runStart();
     },
-    [config, isSimulatedMode, language, narrateQuestion]
+    [config, isSimulatedMode, language, narrateQuestion, resetTranscript]
   );
 
   const submitAnswer = useCallback(async () => {
@@ -301,7 +311,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         reportHistoryRef.current = [...reportHistoryRef.current, { ...entry, feedback: response.feedback ?? undefined }];
         setHistory((prev) => [...prev, entry]);
 
-        setAnswerDraft('');
+        setAnswerDraftState('');
         speechRecognition.resetTranscript('');
         questionStartElapsedRef.current = elapsedSeconds;
 
@@ -379,7 +389,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         reportHistoryRef.current = [...reportHistoryRef.current, { ...entry, feedback: response.feedback ?? undefined }];
         setHistory((prev) => [...prev, entry]);
 
-        setAnswerDraft('');
+        setAnswerDraftState('');
         speechRecognition.resetTranscript('');
         questionStartElapsedRef.current = elapsedSeconds;
 

@@ -70,7 +70,7 @@ export function saveVivaConfig(config: VivaConfig) {
       difficulty,
       totalQuestions: Math.min(20, Math.max(1, config.questionCount)),
       timeLimitSeconds: config.durationMinutes * 60,
-      language: config.language === "hi" ? "hi-IN" : "en-US",
+      language: config.language === "hi" ? "hi-IN" : "en-IN",
     }),
   );
 }

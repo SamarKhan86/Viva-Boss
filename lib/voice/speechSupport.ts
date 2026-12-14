@@ -6,8 +6,8 @@ import type {
 } from './types';
 
 export const SUPPORTED_VIVA_LANGUAGES: SpeechLanguageOption[] = [
-  { code: 'en-US', label: 'English (US)', nativeLabel: 'English (US)' },
   { code: 'en-IN', label: 'English (India)', nativeLabel: 'English (India)' },
+  { code: 'en-US', label: 'English (US)', nativeLabel: 'English (US)' },
   { code: 'hi-IN', label: 'Hindi', nativeLabel: 'हिन्दी' },
 ];
 

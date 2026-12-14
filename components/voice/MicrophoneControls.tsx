@@ -15,7 +15,7 @@ export interface MicrophoneControlsProps {
   errorMessage: string | null;
   language: VivaLanguage;
   onLanguageChange: (language: VivaLanguage) => void;
-  onRequestPermission: () => Promise<boolean>;
+  onRequestPermission?: () => Promise<boolean>;
   onToggleListening: () => void;
 }
 
@@ -28,7 +28,6 @@ export function MicrophoneControls({
   errorMessage,
   language,
   onLanguageChange,
-  onRequestPermission,
   onToggleListening,
 }: MicrophoneControlsProps) {
   const needsPermissionGrant = isSupported && permissionState === 'prompt';
@@ -41,17 +40,8 @@ export function MicrophoneControls({
           {!isSupported ? (
             <div className="inline-flex items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400">
               <MicOff className="h-3.5 w-3.5 text-zinc-500" />
-              <span>Voice input unavailable in this browser — type your answer below</span>
+              <span>Voice input unavailable in this browser — use Chrome/Edge or type your answer below</span>
             </div>
-          ) : needsPermissionGrant ? (
-            <button
-              type="button"
-              onClick={() => void onRequestPermission()}
-              className="inline-flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-            >
-              <Mic className="h-3.5 w-3.5" />
-              <span>Enable Microphone</span>
-            </button>
           ) : (
             <button
               type="button"
@@ -62,7 +52,9 @@ export function MicrophoneControls({
               className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
                 isListening
                   ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800'
+                  : needsPermissionGrant
+                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                    : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800'
               } disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {isListening ? (
@@ -70,10 +62,20 @@ export function MicrophoneControls({
                   <Mic className="h-3.5 w-3.5 text-emerald-400" />
                   <span>Listening — Stop Mic</span>
                 </>
+              ) : isDisabledBySpeaker ? (
+                <>
+                  <Mic className="h-3.5 w-3.5 text-zinc-500" />
+                  <span>Mic Paused (AI Speaking)</span>
+                </>
+              ) : needsPermissionGrant ? (
+                <>
+                  <Mic className="h-3.5 w-3.5 text-amber-400" />
+                  <span>Enable &amp; Start Mic</span>
+                </>
               ) : (
                 <>
                   <Mic className="h-3.5 w-3.5 text-amber-400" />
-                  <span>{isDisabledBySpeaker ? 'Mic Paused (AI Speaking)' : 'Start Mic'}</span>
+                  <span>Start Mic</span>
                 </>
               )}
             </button>
