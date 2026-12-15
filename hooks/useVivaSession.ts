@@ -1,6 +1,6 @@
 'use client';
 
-import { buildSimReport, saveSimReport } from '@/lib/voice/simReport';
+import { buildSimReport, saveSimReport, SIM_PREFIX } from '@/lib/voice/simReport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -72,6 +72,8 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   const [remainingSeconds, setRemainingSeconds] = useState(initialConfig.timeLimitSeconds);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isSimulatedMode, setIsSimulatedMode] = useState(Boolean(initialConfig.useMockApi));
+  // The server can grade with a simulated rubric and still owns that session's report.
+  const useMockApi = sessionId ? sessionId.startsWith(SIM_PREFIX) : Boolean(config.useMockApi);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [recoveredFromRefresh, setRecoveredFromRefresh] = useState(false);
@@ -223,7 +225,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
 
   const startExam = useCallback(
     async (overrideMock?: boolean) => {
-      const useMock = overrideMock ?? isSimulatedMode;
+      const useMock = overrideMock ?? useMockApi;
       const runStart = async () => {
         setNetworkError(null);
         setExamState('processing');
@@ -261,7 +263,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
       lastActionRef.current = runStart;
       await runStart();
     },
-    [config, isSimulatedMode, language, narrateQuestion, resetTranscript]
+    [config, useMockApi, language, narrateQuestion, resetTranscript]
   );
 
   const submitAnswer = useCallback(async () => {
@@ -292,9 +294,10 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
             timeSpentSeconds: timeSpent,
             mode: config.mode,
           },
-          isSimulatedMode
+          useMockApi
         );
 
+        if (response.isSimulated) setIsSimulatedMode(true);
         const feedbackForMode = config.mode === 'practice' ? (response.feedback ?? undefined) : undefined;
         setLatestFeedback(feedbackForMode ?? null);
 
@@ -316,7 +319,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         questionStartElapsedRef.current = elapsedSeconds;
 
         if (response.completed || !response.nextQuestion) {
-          await completeAndRedirect(sessionId, 'completed', isSimulatedMode);
+          await completeAndRedirect(sessionId, 'completed', useMockApi);
         } else {
           setCurrentQuestion(response.nextQuestion);
           setExamState('waiting');
@@ -343,7 +346,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     config.mode,
     currentQuestion,
     elapsedSeconds,
-    isSimulatedMode,
+    useMockApi,
     narrateQuestion,
     sessionId,
     speechRecognition,
@@ -370,9 +373,10 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
             questionId: currentQuestion.id,
             mode: config.mode,
           },
-          isSimulatedMode
+          useMockApi
         );
 
+        if (response.isSimulated) setIsSimulatedMode(true);
         const feedbackForMode = config.mode === 'practice' ? (response.feedback ?? undefined) : undefined;
         setLatestFeedback(feedbackForMode ?? null);
 
@@ -394,7 +398,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         questionStartElapsedRef.current = elapsedSeconds;
 
         if (response.completed || !response.nextQuestion) {
-          await completeAndRedirect(sessionId, 'completed', isSimulatedMode);
+          await completeAndRedirect(sessionId, 'completed', useMockApi);
         } else {
           setCurrentQuestion(response.nextQuestion);
           setExamState('waiting');
@@ -420,7 +424,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     config.mode,
     currentQuestion,
     elapsedSeconds,
-    isSimulatedMode,
+    useMockApi,
     narrateQuestion,
     sessionId,
     speechRecognition,
@@ -438,12 +442,12 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      await completeAndRedirect(sessionId, 'ended_early', isSimulatedMode);
+      await completeAndRedirect(sessionId, 'ended_early', useMockApi);
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [completeAndRedirect, isSimulatedMode, sessionId, speechRecognition, speechSynthesis]);
+  }, [completeAndRedirect, useMockApi, sessionId, speechRecognition, speechSynthesis]);
 
   const repeatQuestion = useCallback(() => {
     if (currentQuestion) {
@@ -474,7 +478,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
       setRemainingSeconds((prev) => {
         if (prev <= 1) {
           window.clearInterval(interval);
-          void completeAndRedirect(sessionId, 'time_expired', isSimulatedMode);
+          void completeAndRedirect(sessionId, 'time_expired', useMockApi);
           return 0;
         }
         return prev - 1;
@@ -484,7 +488,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     return () => {
       window.clearInterval(interval);
     };
-  }, [completeAndRedirect, currentQuestion, examState, isSimulatedMode, sessionId]);
+  }, [completeAndRedirect, currentQuestion, examState, useMockApi, sessionId]);
 
   // Stop microphone and speech playback when leaving the page or unmounting
   useEffect(() => {

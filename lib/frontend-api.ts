@@ -1,13 +1,13 @@
 import type { DashboardData, ProcessedDocument, VivaConfig } from "@/types/frontend";
-import { MOCK_DASHBOARD, mockExtractTopics } from "@/lib/mock-data";
+import { mockExtractTopics } from "@/lib/mock-data";
+import { requestJson } from "@/lib/client-api";
 
 const DOC_API = process.env.NEXT_PUBLIC_DOC_API_URL; // Person 2
 export const usingMockDocApi = !DOC_API;
 
-// shortcut: returns mock data until Person 4's analytics API exists; swap the body for a fetch then.
-export async function getDashboardData(): Promise<DashboardData> {
-  await new Promise((r) => setTimeout(r, 600));
-  return MOCK_DASHBOARD;
+export function getDashboardData(signal?: AbortSignal) {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return requestJson<DashboardData>(`/api/dashboard?timeZone=${encodeURIComponent(timeZone)}`, { signal });
 }
 
 export type UploadInput = { file: File } | { text: string; kind: "notes" | "code" | "lab" };

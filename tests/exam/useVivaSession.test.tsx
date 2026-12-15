@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useVivaSession } from '@/hooks/useVivaSession';
 import { saveSessionSnapshot } from '@/lib/voice/sessionStorage';
 import type { VivaConfig } from '@/types/exam';
@@ -24,6 +24,8 @@ const testConfig: VivaConfig = {
 };
 
 describe('useVivaSession', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
     pushMock.mockReset();
     window.sessionStorage.clear();
@@ -57,6 +59,27 @@ describe('useVivaSession', () => {
 
     expect(result.current.examState).toBe('completed');
     expect(pushMock).toHaveBeenCalledWith(expect.stringContaining('/report/'));
+  });
+
+  it('keeps server-graded simulations on the server through report creation', async () => {
+    const question = { id: 'q1', index: 0, text: 'Explain TCP.', difficulty: 'easy' };
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({
+        sessionId: 'server-session', question, isSimulated: true, timeLimitSeconds: 120,
+      }))
+      .mockResolvedValueOnce(Response.json({ nextQuestion: { ...question, id: 'q2', index: 1 } }))
+      .mockResolvedValueOnce(Response.json({ completed: true }))
+      .mockResolvedValueOnce(Response.json({ reportUrl: '/report/saved' }));
+    const { result } = renderHook(() => useVivaSession({ ...testConfig, useMockApi: false }));
+    await act(async () => result.current.startExam());
+    expect(result.current.isSimulatedMode).toBe(true);
+    act(() => result.current.setAnswerDraft('A transport protocol.'));
+    await act(async () => result.current.submitAnswer());
+    await act(async () => result.current.skipCurrentQuestion());
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+      '/api/viva/start', '/api/viva/answer', '/api/viva/skip', '/api/viva/finish',
+    ]);
+    expect(pushMock).toHaveBeenCalledWith('/report/saved');
   });
 
   it('recovers an active session from sessionStorage after refresh', () => {
