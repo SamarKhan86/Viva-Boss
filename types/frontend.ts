@@ -47,7 +47,7 @@ export interface DashboardData {
   materials: Pick<StudyMaterial, "id" | "name" | "uploadedAt">[];
 }
 
-/** Response shape expected from Person 2's document-processing API. */
+/** Response from the document service. */
 export interface ProcessedDocument {
   materialId: string;
   topics: string[];

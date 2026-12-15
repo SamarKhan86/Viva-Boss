@@ -2,7 +2,7 @@
 
 Turn one lab topic into a mock viva. **Viva-Boss** is an adaptive, voice-enabled AI mock viva examination platform built with Next.js, TypeScript, Tailwind CSS, and Framer Motion.
 
-**Live App:** [https://viva-boss.vercel.app/](https://viva-boss.vercel.app/)
+[Open Viva Boss](https://viva-boss.vercel.app/) · [GitHub Pages](https://samarkhan86.github.io/Viva-Boss/)
 
 ---
 
@@ -31,7 +31,7 @@ Grading, follow-up generation and any fallback share a five-second AI deadline. 
 | `/materials` | Upload or paste study notes, lab manuals, PDFs, or code |
 | `/viva` | Live voice & text examination room with AI narration and animated states |
 | `/practice` | Practice mode entry |
-| `/report` | Post-viva scorecard, rubric breakdown, and weak-spot takeaways |
+| `/report/[reportId]` | Post-viva scorecard, rubric breakdown, and weak-spot takeaways |
 | `/history` | Past viva sessions |
 | `/settings` | Theme and viva preferences |
 
@@ -65,6 +65,10 @@ Grading, follow-up generation and any fallback share a five-second AI deadline. 
 ---
 
 ## Deployment & Rollback
+
+Vercel runs the full Next.js app, including the examiner, voice API and cookie-based workspaces. [GitHub Pages](https://samarkhan86.github.io/Viva-Boss/) redirects visitors to Vercel because these features require a server.
+
+The [Pages workflow](.github/workflows/pages.yml) publishes only `.github/pages/` from `main`. If the production domain changes, update [the redirect](.github/pages/index.html) and the links in this README. Regular app updates only need a Vercel deployment.
 
 - **Vercel environment variables.** Set `GEMINI_API_KEY` and `GROQ_API_KEY` in Project Settings → Environment Variables to enable both examiners. Redeploy after changing keys. Optional settings include `GEMINI_MODEL`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 - **Rollback:** Revert the offending commit on `main` and push to trigger an automatic Vercel redeploy:

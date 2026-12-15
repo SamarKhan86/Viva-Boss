@@ -2,7 +2,7 @@ import type { DashboardData, ProcessedDocument, VivaConfig } from "@/types/front
 import { mockExtractTopics } from "@/lib/mock-data";
 import { requestJson } from "@/lib/client-api";
 
-const DOC_API = process.env.NEXT_PUBLIC_DOC_API_URL; // Person 2
+const DOC_API = process.env.NEXT_PUBLIC_DOC_API_URL;
 export const usingMockDocApi = !DOC_API;
 
 export function getDashboardData(signal?: AbortSignal) {
@@ -13,8 +13,7 @@ export function getDashboardData(signal?: AbortSignal) {
 export type UploadInput = { file: File } | { text: string; kind: "notes" | "code" | "lab" };
 
 /**
- * Sends material to Person 2's document-processing API (POST {DOC_API}/documents, multipart).
- * XHR rather than fetch because fetch has no upload-progress events.
+ * Sends material to the document service using XHR for upload progress events.
  */
 export function processDocument(
   input: UploadInput,
@@ -55,11 +54,10 @@ async function mockProcess(input: UploadInput, onProgress: (pct: number) => void
   return { materialId: `mock-${Date.now()}`, topics: mockExtractTopics(text) };
 }
 
-/** Handoff to Person 3's live examination module. */
 export const VIVA_CONFIG_KEY = "vivaboss:config";
 export function saveVivaConfig(config: VivaConfig) {
   sessionStorage.setItem(VIVA_CONFIG_KEY, JSON.stringify(config));
-  // Live exam module (Person 3) reads its own shape from this key.
+  // The live exam reads a separate configuration format.
   const difficulty = { beginner: "easy", intermediate: "medium", adaptive: "medium", advanced: "hard" }[config.difficulty];
   sessionStorage.setItem(
     "viva_boss_config",

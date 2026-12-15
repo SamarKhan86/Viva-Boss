@@ -1,6 +1,6 @@
-# Browser Compatibility — Viva Boss Live Examination (Module 3)
+# Browser Compatibility — Viva Boss Live Examination
 
-Module 3 relies on standard Web APIs with graceful degradation so every student can complete a viva regardless of browser or microphone availability.
+Students can type answers if their browser lacks speech recognition or they prefer to keep the microphone off.
 
 ## Support Matrix
 
@@ -18,4 +18,4 @@ Module 3 relies on standard Web APIs with graceful degradation so every student 
 1. **Explicit Permission:** Microphone access is requested only when the user clicks **Enable Microphone** or **Start Mic**.
 2. **No Raw Audio Storage:** `getUserMedia({ audio: true })` is used solely to verify permission and is immediately stopped (`track.stop()`); raw audio blobs are never saved in `sessionStorage`, `localStorage`, or uploaded by default.
 3. **Echo Prevention:** The microphone is automatically stopped before the AI examiner narrates a question and remains disabled while `SpeechSynthesis` is speaking.
-4. **Offline / Backend-Down Fallback:** If `/api/viva/*` endpoints are unreachable, the UI surfaces a clear network error banner with **Retry** and **Use Simulated API** controls.
+4. If the examiner is unreachable, choose **Retry** to keep the current session or **Start new simulated viva** to begin a separate session.

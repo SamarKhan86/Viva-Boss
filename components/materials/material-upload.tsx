@@ -142,7 +142,7 @@ export function MaterialUpload({
     <div className="space-y-4">
       {usingMockDocApi && (
         <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-          Mock mode: topic extraction is simulated until the document-processing API (Person 2) is connected via NEXT_PUBLIC_DOC_API_URL.
+          Topic suggestions are simulated. Review them before starting your viva.
         </p>
       )}
       <Tabs defaultValue="file">
