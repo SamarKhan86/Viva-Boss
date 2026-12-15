@@ -8,14 +8,16 @@ Turn one lab topic into a mock viva. **Viva-Boss** is an adaptive, voice-enabled
 
 ## AI Viva Engine (API-Key Powered)
 
-Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powered by an AI API key (`GEMINI_API_KEY`, defaulting to `gemini-3.5-flash-lite` via its OpenAI-compatible endpoint):
+The server-side examiner starts with Gemini (`gemini-3.5-flash-lite` by default). During a live turn, only a Gemini HTTP error (4xx or 5xx) triggers a single fallback attempt with Groq (`openai/gpt-oss-20b`), if configured. The next request starts with Gemini again.
 
-- **Adaptive Question Generation:** Generates one focused oral question at a time, adapting difficulty (`easy` → `medium` → `hard`) based on previous answers, skips, and misconceptions.
+Grading, follow-up generation and any fallback share a five-second AI deadline. Slow responses, local timeouts and invalid content in successful responses never trigger Groq. During fallback, Groq may receive answers and relevant study excerpts.
+
+- **Question preparation.** Once the first question is delivered, Gemini prepares the remaining questions in one background request. This request never calls Groq. The server keeps the questions private and picks the closest available difficulty after grading each answer. If preparation fails or the queue runs out, the examiner generates the next question on demand.
 - **Source-Grounded Probing:** When study materials (PDF, TXT, or code) are uploaded, questions and grading are pinned to retrieved source chunks.
 - **Structured Rubric Grading:** Evaluates answers across `accuracy`, `understanding`, `completeness`, and `clarity` using strict JSON schema output.
-- **Zero Client Key Exposure:** The AI API key is read exclusively on the server (`process.env.GEMINI_API_KEY` in `.env.local` or deployment env vars) and is never exposed to the browser.
+- **Server credentials.** Keep `GEMINI_API_KEY` and `GROQ_API_KEY` in the server environment.
 - **Neural Voice Narration (ElevenLabs + Fallback):** Server-side `/api/speech/tts` uses `ELEVENLABS_API_KEY` (`eleven_flash_v2_5`, default voice `EXAVITQu4vr4xnSDxMaL` / Sarah) with in-memory repeat caching, same-origin enforcement, and per-IP rate limiting, falling back automatically to upgraded browser voices (`Google US English` / `Natural`).
-- **Graceful Simulated Fallback:** When no API key is configured, Viva-Boss falls back to clearly labelled simulated responses so the UI and examination flow remain testable offline.
+- **Simulation.** Without a Gemini key, new sessions use labelled simulation. If the AI examiner fails, the live exam offers a retry or a fresh simulated viva. Retrying preserves the current AI session.
 
 ---
 
@@ -45,6 +47,7 @@ Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powere
    ```env
    GEMINI_API_KEY=your-gemini-api-key
    GEMINI_MODEL=gemini-3.5-flash-lite
+   GROQ_API_KEY=your-groq-api-key
    ELEVENLABS_API_KEY=your-elevenlabs-api-key
    ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
    ELEVENLABS_MODEL_ID=eleven_flash_v2_5
@@ -63,7 +66,7 @@ Viva-Boss runs a dedicated server-side AI examiner (`lib/ai/examiner.ts`) powere
 
 ## Deployment & Rollback
 
-- **Vercel Environment Variables:** Set `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` (optional: `GEMINI_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in Project Settings → Environment Variables.
+- **Vercel environment variables.** Set `GEMINI_API_KEY` and `GROQ_API_KEY` in Project Settings → Environment Variables to enable both examiners. Redeploy after changing keys. Optional settings include `GEMINI_MODEL`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 - **Rollback:** Revert the offending commit on `main` and push to trigger an automatic Vercel redeploy:
   ```bash
   git revert <commit-sha> && git push origin main

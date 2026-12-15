@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { handleApi, HttpError, json, workspaceOwner } from "@/lib/api";
 import { firstQuestion } from "@/lib/exam";
-import { aiProvider } from "@/lib/ai/examiner";
+import { hasAiProvider } from "@/lib/ai/providers";
+import { scheduleQuestions } from "@/lib/viva/preparation";
 import { readWorkspace, saveWorkspace } from "@/lib/storage/store";
 import { progress } from "@/lib/progress";
 import type { VivaSession } from "@/types/viva";
@@ -26,7 +27,7 @@ export function POST(request: Request) {
     const session: VivaSession = {
       id: randomUUID(),
       config,
-      mode: aiProvider() && !config.practiceOnly ? "ai" : "simulation",
+      mode: hasAiProvider() && !config.practiceOnly ? "ai" : "simulation",
       startedAt: new Date().toISOString(),
       questions: [],
       evaluations: [],
@@ -35,6 +36,7 @@ export function POST(request: Request) {
     session.startedAt = new Date().toISOString();
     snapshot.data.sessions.push(session);
     if (!await saveWorkspace(owner, snapshot)) throw new HttpError(409, "The workspace changed. Try starting again.");
+    scheduleQuestions(owner, session, material?.text ?? "");
     return json(progress(session), 201);
   });
 }

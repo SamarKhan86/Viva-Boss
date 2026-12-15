@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createClient } from "@supabase/supabase-js";
-import { del, get, put } from "@vercel/blob";
+import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
 import type { FinalReport, StudyMaterial, VivaSession } from "@/types/viva";
 
 interface Workspace {
@@ -14,6 +14,7 @@ interface Workspace {
 
 interface Snapshot {
   revision: string | null;
+  etag?: string;
   data: Workspace;
 }
 
@@ -55,7 +56,8 @@ const blobPath = (owner: string) => "workspaces/" + localPath(owner).split("/").
 async function readBlob(owner: string): Promise<Snapshot> {
   const result = await get(blobPath(owner), { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) return empty();
-  return JSON.parse(await new Response(result.stream).text()) as Snapshot;
+  const snapshot = JSON.parse(await new Response(result.stream).text()) as Snapshot;
+  return { ...snapshot, etag: result.blob.etag };
 }
 
 export async function readWorkspace(owner: string): Promise<Snapshot> {
@@ -72,10 +74,16 @@ export async function readWorkspace(owner: string): Promise<Snapshot> {
 export async function saveWorkspace(owner: string, previous: Snapshot): Promise<boolean> {
   const next = { revision: randomUUID(), data: previous.data };
   if (blobEnabled()) {
-    // shortcut: read-then-write revision check, not atomic; concurrent writes from one browser are rare.
-    if ((await readBlob(owner)).revision !== previous.revision) return false;
-    await put(blobPath(owner), JSON.stringify(next), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
-    return true;
+    // Background preparation and answer submission can write at the same time.
+    try {
+      await put(blobPath(owner), JSON.stringify(next), {
+        access: "private", ifMatch: previous.etag, addRandomSuffix: false, contentType: "application/json",
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof BlobPreconditionFailedError) return false;
+      throw error;
+    }
   }
   const client = database();
   if (!client) {

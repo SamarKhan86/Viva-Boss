@@ -163,6 +163,16 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
           )}
           <p className="hint">Voice input uses your browser’s speech service. You can edit the transcript before submitting.</p>
           {(error || voice.errorMessage) && <p className="error-note" role="alert">{error || voice.errorMessage}</p>}
+          {error && session.mode === "ai" && (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => {
+              voice.stopListening();
+              voice.resetTranscript();
+              setAnswer("");
+              setError("");
+              setForm({ ...form, practiceOnly: true });
+              setSession(undefined);
+            }}>Set up a new simulated viva</Button>
+          )}
           <div className="actions">
             <Button variant="secondary" type="button" onClick={dictate} disabled={pending}>{listening ? <Square size={16} /> : <Mic size={17} />}{listening ? "Stop recording" : "Dictate answer"}</Button>
             <Button type="submit" disabled={pending || listening || !answer.trim()}>{pending ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />} {pending ? "Evaluating…" : "Submit answer"}</Button>
@@ -208,7 +218,7 @@ export function VivaPractice({ initialTopic }: { initialTopic: string }) {
         {simulation === false && (
           <label className="check">
             <input type="checkbox" checked={form.practiceOnly ?? false} onChange={(event) => setForm({ ...form, practiceOnly: event.target.checked })} />
-            Use simulated practice. AI practice sends answers and extracted notes to OpenAI.
+            Use simulated practice. AI practice can send answers and excerpts from your notes to Gemini and Groq.
           </label>
         )}
         {error && <p className="error-note" role="alert">{error}</p>}

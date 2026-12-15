@@ -36,7 +36,7 @@ export function ConnectionErrorBanner({
           onClick={onUseSimulated}
           className="rounded-md bg-amber-500 px-3 py-1.5 font-semibold text-zinc-950 hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-amber-500"
         >
-          Use Simulated API
+          Start new simulated viva
         </button>
       </div>
     </div>

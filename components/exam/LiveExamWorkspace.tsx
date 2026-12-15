@@ -127,7 +127,7 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
               />
             ) : (
               <div className="rounded-lg border border-zinc-800 bg-[#18181b] p-6 text-sm text-zinc-400">
-                Preparing your examination session...
+                {viva.networkError ? "Your viva hasn’t started yet." : "Preparing your examination session…"}
               </div>
             )}
 

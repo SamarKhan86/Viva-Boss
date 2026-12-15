@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/lib/api";
-import { evaluate, generate } from "@/lib/ai/examiner";
-import type { Difficulty, Evaluation, Source, State } from "@/types/examiner";
+import { evaluate, generate, generateRemaining } from "@/lib/ai/examiner";
+import { turnDeadline } from "@/lib/ai/providers";
+import { levels, type Difficulty, type Evaluation, type Source, type State } from "@/types/examiner";
 import type { AnswerEvaluation, Question, VivaSession } from "@/types/viva";
 
 const difficultyMap = { foundation: "easy", intermediate: "medium", advanced: "hard" } as const;
@@ -16,7 +17,7 @@ function sourcesFor(material: string): Source[] {
 }
 
 function asExaminerQuestion(question: Question, difficulty: Difficulty) {
-  return { questionId: question.id, text: question.prompt, concept: question.topic, difficulty };
+  return { questionId: question.id, text: question.prompt, concept: question.topic, difficulty: question.difficulty ?? difficulty };
 }
 
 function weightedScore(assessment: AnswerEvaluation) {
@@ -57,11 +58,34 @@ function generationSources(sources: Source[], index: number) {
   return sources.length ? Array.from({ length: Math.min(3, sources.length) }, (_, offset) => sources[(index + offset) % sources.length]) : [];
 }
 
-async function nextQuestion(session: VivaSession, material: string, difficulty: Difficulty) {
-  const result = await generate(stateFor(session, null, difficulty), { sources: generationSources(sourcesFor(material), session.evaluations.length) });
+export async function prepareQuestions(session: VivaSession, material: string): Promise<Question[]> {
+  const difficulty = session.examinerDifficulty ?? difficultyMap[session.config.difficulty];
+  const candidates = await generateRemaining(
+    stateFor(session, null, difficulty),
+    { sources: sourcesFor(material) },
+    session.questions[0].prompt,
+    session.config.questionCount - 1,
+  );
+  return candidates.map((q) => ({
+    id: randomUUID(), topic: q.concept, prompt: q.text, difficulty: q.difficulty,
+    sourceChunk: "chunk" in q ? q.chunk : undefined,
+  }));
+}
+
+async function nextQuestion(session: VivaSession, material: string, difficulty: Difficulty, deadline?: number) {
+  if (session.upcoming?.length) {
+    const distance = (q: Question) => Math.abs(levels.indexOf(q.difficulty ?? difficulty) - levels.indexOf(difficulty));
+    const best = session.upcoming.reduce((a, b) => distance(b) < distance(a) ? b : a);
+    session.upcoming = session.upcoming.filter((q) => q.id !== best.id);
+    session.examinerDifficulty = best.difficulty ?? difficulty;
+    return best;
+  }
+  const result = await generate(stateFor(session, null, difficulty), {
+    sources: generationSources(sourcesFor(material), session.evaluations.length),
+  }, deadline);
   session.examinerPlan = result.plan;
   session.examinerDifficulty = difficulty;
-  return { id: randomUUID(), topic: result.concept, prompt: result.text, sourceChunk: result.source?.chunk };
+  return { id: randomUUID(), topic: result.concept, prompt: result.text, difficulty, sourceChunk: result.source?.chunk };
 }
 
 function examinerUnavailable() {
@@ -78,9 +102,10 @@ export async function firstLiveQuestion(session: VivaSession, material: string) 
 
 export async function evaluateLive(session: VivaSession, question: Question, answer: string, material: string, needsNext: boolean) {
   try {
-    const difficulty = session.examinerDifficulty ?? difficultyMap[session.config.difficulty];
+    const difficulty = question.difficulty ?? session.examinerDifficulty ?? difficultyMap[session.config.difficulty];
     const sources = sourcesFor(material).filter(({ chunk }) => chunk === question.sourceChunk);
-    const assessment = await evaluate(stateFor(session, question, difficulty), { sources }, answer);
+    const deadline = turnDeadline();
+    const assessment = await evaluate(stateFor(session, question, difficulty), { sources }, answer, deadline);
     const evaluation: AnswerEvaluation = {
       questionId: question.id,
       answer,
@@ -101,9 +126,10 @@ export async function evaluateLive(session: VivaSession, question: Question, ans
       },
     };
     const updated = { ...session, evaluations: [...session.evaluations, evaluation] };
-    const next = needsNext ? await nextQuestion(updated, material, assessment.recommendedDifficulty) : null;
+    const next = needsNext ? await nextQuestion(updated, material, assessment.recommendedDifficulty, deadline) : null;
     session.examinerPlan = updated.examinerPlan;
-    session.examinerDifficulty = assessment.recommendedDifficulty;
+    session.examinerDifficulty = next?.difficulty ?? assessment.recommendedDifficulty;
+    session.upcoming = next ? updated.upcoming : undefined;
     return { evaluation, next };
   } catch {
     throw examinerUnavailable();

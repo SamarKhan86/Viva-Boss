@@ -16,6 +16,7 @@ export interface Question {
   topic: string;
   prompt: string;
   sourceChunk?: number;
+  difficulty?: "easy" | "medium" | "hard";
 }
 
 export interface AnswerEvaluation {
@@ -44,6 +45,8 @@ export interface VivaSession {
   completedAt?: string;
   examinerPlan?: string[];
   examinerDifficulty?: "easy" | "medium" | "hard";
+  // Server-only candidates. Only delivered questions belong in questions and reports.
+  upcoming?: Question[];
   questions: Question[];
   evaluations: AnswerEvaluation[];
 }

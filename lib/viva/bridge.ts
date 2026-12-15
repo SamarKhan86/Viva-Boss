@@ -4,10 +4,11 @@ import { randomUUID } from "node:crypto";
 import { HttpError, workspaceOwner } from "@/lib/api";
 import { makeReport } from "@/lib/analytics/report";
 import { evaluate, firstQuestion } from "@/lib/exam";
-import { aiProvider } from "@/lib/ai/examiner";
+import { hasAiProvider } from "@/lib/ai/providers";
+import { saveProgress, scheduleQuestions } from "@/lib/viva/preparation";
 import { readWorkspace, saveWorkspace } from "@/lib/storage/store";
 import type { AnswerEvaluation, Question, VivaSession } from "@/types/viva";
-import type { VivaConfig as ExamConfig, VivaDifficulty, VivaFeedback, VivaQuestion } from "@/types/exam";
+import type { VivaConfig as ExamConfig, VivaFeedback, VivaQuestion } from "@/types/exam";
 
 const toAnalytics = { easy: "foundation", medium: "intermediate", hard: "advanced" } as const;
 const toExam = { foundation: "easy", intermediate: "medium", advanced: "hard" } as const;
@@ -17,7 +18,7 @@ function examQuestion(session: VivaSession, q: Question): VivaQuestion {
     id: q.id,
     index: session.questions.findIndex(({ id }) => id === q.id),
     text: q.prompt,
-    difficulty: toExam[session.config.difficulty] as VivaDifficulty,
+    difficulty: q.difficulty ?? toExam[session.config.difficulty],
     topicTag: q.topic,
     isSimulated: session.mode === "simulation",
   };
@@ -51,9 +52,9 @@ export async function startExam(config: ExamConfig) {
     config: {
       topic: config.topic.trim().slice(0, 120) || "General viva",
       difficulty: toAnalytics[config.difficulty] ?? "intermediate",
-      questionCount: Math.min(10, Math.max(1, Math.round(config.totalQuestions) || 5)),
+      questionCount: Math.min(20, Math.max(1, Math.round(config.totalQuestions) || 5)),
     },
-    mode: aiProvider() ? "ai" : "simulation",
+    mode: hasAiProvider() ? "ai" : "simulation",
     startedAt: new Date().toISOString(),
     questions: [],
     evaluations: [],
@@ -61,6 +62,7 @@ export async function startExam(config: ExamConfig) {
   session.questions.push(await firstQuestion(session, ""));
   snapshot.data.sessions.push(session);
   if (!(await saveWorkspace(owner, snapshot))) throw new HttpError(409, "The workspace changed. Try starting again.");
+  scheduleQuestions(owner, session, "");
   const question = session.questions[0];
   return {
     sessionId: session.id,
@@ -79,7 +81,7 @@ export async function answerExam(sessionId: string, questionId: string, answer: 
   session.evaluations.push(evaluation);
   if (next) session.questions.push(next);
   else finalize(snapshot.data, session);
-  if (!(await saveWorkspace(owner, snapshot))) throw new HttpError(409, "The workspace changed. Retry your answer.");
+  if (!(await saveProgress(owner, snapshot, session, questionId))) throw new HttpError(409, "The workspace changed. Retry your answer.");
   return {
     completed: !next,
     nextQuestion: next ? examQuestion(session, next) : null,
@@ -101,8 +103,10 @@ export async function finishExam(sessionId: string) {
   const { owner, snapshot, session } = await load(sessionId);
   let reportId = snapshot.data.reports.find((r) => r.sessionId === sessionId)?.id;
   if (!reportId) {
+    const activeQuestionId = session.questions.at(-1)?.id;
+    if (!activeQuestionId) throw new HttpError(409, "This viva has no active question.");
     reportId = finalize(snapshot.data, session);
-    if (!(await saveWorkspace(owner, snapshot))) throw new HttpError(409, "The workspace changed. Try finishing again.");
+    if (!(await saveProgress(owner, snapshot, session, activeQuestionId))) throw new HttpError(409, "The workspace changed. Try finishing again.");
   }
   return { sessionId, completed: true, reportUrl: `/report/${reportId}`, isSimulated: session.mode === "simulation" };
 }

@@ -1,11 +1,11 @@
 import { handleApi, json, workspaceOwner } from "@/lib/api";
 import { deleteWorkspace } from "@/lib/storage/store";
-import { aiProvider } from "@/lib/ai/examiner";
+import { hasAiProvider } from "@/lib/ai/providers";
 
 export function GET() {
   return handleApi(async () => {
     await workspaceOwner(true);
-    return json({ simulation: !aiProvider() });
+    return json({ simulation: !hasAiProvider() });
   });
 }
 

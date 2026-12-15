@@ -4,7 +4,8 @@ import { handleApi, HttpError, json, workspaceOwner } from "@/lib/api";
 import { makeReport } from "@/lib/analytics/report";
 import { evaluate } from "@/lib/exam";
 import { progress } from "@/lib/progress";
-import { readWorkspace, saveWorkspace } from "@/lib/storage/store";
+import { readWorkspace } from "@/lib/storage/store";
+import { saveProgress } from "@/lib/viva/preparation";
 
 const submission = z.object({ questionId: z.uuid(), answer: z.string().trim().min(1).max(4000) });
 
@@ -35,7 +36,7 @@ export function POST(request: Request, { params }: { params: Promise<{ sessionId
       reportId = randomUUID();
       snapshot.data.reports.unshift(makeReport(session, reportId));
     }
-    if (!await saveWorkspace(owner, snapshot)) throw new HttpError(409, "The workspace changed. Retry your answer.");
+    if (!await saveProgress(owner, snapshot, session, questionId)) throw new HttpError(409, "The workspace changed. Retry your answer.");
     return json(progress(session, reportId));
   });
 }
