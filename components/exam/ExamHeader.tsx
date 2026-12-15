@@ -74,6 +74,7 @@ export function ExamHeader({
                       key={option}
                       type="button"
                       onClick={() => onModeChange(option)}
+                      title={option === 'exam' ? 'Show feedback in the final report' : 'Show feedback after each answer'}
                       aria-pressed={active}
                       className={`rounded px-2 py-0.5 text-[11px] font-medium capitalize transition focus-visible:outline-2 focus-visible:outline-amber-500 ${
                         active

@@ -28,6 +28,8 @@ export class VivaApiError extends Error {
 }
 
 const REQUEST_TIMEOUT_MS = 15000;
+// Grading and an on-demand follow-up can each take two five-second provider attempts.
+const ANSWER_TIMEOUT_MS = 25_000;
 
 export function sanitizeReportUrl(reportUrl: string | undefined, sessionId: string): string {
   const fallback = `/report/${encodeURIComponent(sessionId)}`;
@@ -41,9 +43,9 @@ export function sanitizeReportUrl(reportUrl: string | undefined, sessionId: stri
   return fallback;
 }
 
-async function postJson<TRequest, TResponse>(url: string, body: TRequest): Promise<TResponse> {
+async function postJson<TRequest, TResponse>(url: string, body: TRequest, timeoutMs = REQUEST_TIMEOUT_MS): Promise<TResponse> {
   const controller = new AbortController();
-  const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
   try {
@@ -98,7 +100,7 @@ export async function submitVivaAnswer(
   if (useMockApi) {
     return mockSubmitAnswer(request);
   }
-  const result = await postJson<SubmitAnswerRequest, SubmitAnswerResponse>('/api/viva/answer', request);
+  const result = await postJson<SubmitAnswerRequest, SubmitAnswerResponse>('/api/viva/answer', request, ANSWER_TIMEOUT_MS);
   // Enforce exam-mode rule client-side as defense-in-depth
   if (request.mode === 'exam') {
     return { ...result, feedback: null };
@@ -113,7 +115,7 @@ export async function skipVivaQuestion(
   if (useMockApi) {
     return mockSkipQuestion(request);
   }
-  const result = await postJson<SkipQuestionRequest, SkipQuestionResponse>('/api/viva/skip', request);
+  const result = await postJson<SkipQuestionRequest, SkipQuestionResponse>('/api/viva/skip', request, ANSWER_TIMEOUT_MS);
   if (request.mode === 'exam') {
     return { ...result, feedback: null };
   }

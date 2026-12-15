@@ -95,6 +95,13 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
     };
   }, [screen, isEnding, isEndModalOpen]);
 
+  // A new question or a retry prompt can appear above the answer box on short screens.
+  useEffect(() => {
+    if (containerRef.current && (viva.networkError || viva.currentQuestion)) {
+      containerRef.current.scrollTop = 0;
+    }
+  }, [viva.currentQuestion, viva.networkError]);
+
   const handleToggleListening = useCallback(() => {
     if (viva.speechRecognition.isListening) {
       viva.speechRecognition.stopListening();
@@ -107,12 +114,12 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
     ? viva.currentQuestion.index + 1
     : Math.min(viva.history.length + 1, viva.config.totalQuestions);
 
-  const roomClass = 'min-h-screen overflow-y-auto bg-[#0f0f11] px-4 py-5 text-[#f4f4f5] sm:px-6';
+  const roomClass = 'overflow-y-auto bg-[#0f0f11] px-4 py-5 text-[#f4f4f5] sm:px-6';
   const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-md bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-60';
 
   if (screen !== 'active' || isEnding) {
     return (
-      <div ref={containerRef} className={roomClass}>
+      <div ref={containerRef} className={`min-h-dvh ${roomClass}`}>
         <section className="mx-auto mt-[12vh] max-w-md space-y-5 rounded-xl border border-zinc-800 bg-[#18181b] p-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">Viva Boss</p>
           {isEnding ? (
@@ -176,7 +183,8 @@ export function LiveExamWorkspace({ initialConfig }: LiveExamWorkspaceProps) {
   }
 
   return (
-    <div ref={containerRef} className={roomClass}>
+    // The fullscreen element scrolls independently of the page managed by Lenis.
+    <div ref={containerRef} data-lenis-prevent="" className={`h-dvh overscroll-contain ${roomClass}`}>
       <div className="mx-auto max-w-5xl space-y-4">
         <ExamHeader
           subject={viva.config.subject}

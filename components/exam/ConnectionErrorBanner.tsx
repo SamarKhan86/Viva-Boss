@@ -1,6 +1,6 @@
 'use client';
 
-import { RefreshCw, WifiOff } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 export interface ConnectionErrorBannerProps {
   message: string;
@@ -19,7 +19,7 @@ export function ConnectionErrorBanner({
       className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-200"
     >
       <div className="flex items-center gap-2.5">
-        <WifiOff className="h-4 w-4 shrink-0 text-red-400" />
+        <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
         <span>{message}</span>
       </div>
       <div className="flex items-center gap-2">

@@ -91,6 +91,40 @@ it("uses on-demand generation if the Gemini batch fails without spending Groq qu
   expect(result.isSimulated).toBe(false);
 });
 
+it("recovers a failed follow-up without regrading and replays only identical committed turns", async () => {
+  const start = await startExam({ ...config, totalQuestions: 2 });
+  create.mockResolvedValueOnce(reply(grade))
+    .mockRejectedValueOnce({ status: 503 })
+    .mockRejectedValueOnce({ status: 400, code: "json_validate_failed" })
+    .mockResolvedValueOnce(reply({ ...first, text: medium.text }));
+  const submit = (answer: string) => answerExam(start.sessionId, start.question.id, answer);
+  const second = await submit("It combines rows.");
+  expect(second.nextQuestion?.text).toBe(medium.text);
+  await expect(submit("It combines rows.")).resolves.toEqual(second);
+  await expect(submit("Different answer")).rejects.toThrow();
+  expect(create).toHaveBeenCalledTimes(5);
+  expect(stored.data.sessions[0].evaluations).toHaveLength(1);
+
+  create.mockResolvedValueOnce(reply(grade));
+  const finish = () => answerExam(start.sessionId, second.nextQuestion!.id, "Last answer");
+  const final = await finish();
+  expect(final.completed).toBe(true);
+  await expect(finish()).resolves.toEqual(final);
+  expect(create).toHaveBeenCalledTimes(6);
+  expect(stored.data.reports).toHaveLength(1);
+  expect(stored.data.reports[0].attempted).toBe(2);
+});
+
+it("keeps the question active if both Groq formats fail", async () => {
+  const start = await startExam(config);
+  const original = structuredClone(stored);
+  create.mockRejectedValueOnce({ status: 503 })
+    .mockRejectedValue({ status: 400, code: "json_validate_failed" });
+  await expect(answerExam(start.sessionId, start.question.id, "My answer")).rejects.toThrow();
+  expect(create).toHaveBeenCalledTimes(4);
+  expect(stored).toEqual(original);
+});
+
 it("merges a batch saved during grading without repeating the question or losing an answer", async () => {
   const start = await startExam(config);
   create.mockImplementationOnce(async () => {

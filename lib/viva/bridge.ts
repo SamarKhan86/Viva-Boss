@@ -73,8 +73,21 @@ export async function startExam(config: ExamConfig) {
   };
 }
 
+function answerResult(session: VivaSession, evaluation: AnswerEvaluation) {
+  const next = session.completedAt ? null : session.questions.at(-1);
+  return {
+    completed: !next,
+    nextQuestion: next ? examQuestion(session, next) : null,
+    feedback: examFeedback(evaluation),
+    isSimulated: session.mode === "simulation",
+  };
+}
+
 export async function answerExam(sessionId: string, questionId: string, answer: string) {
   const { owner, snapshot, session } = await load(sessionId);
+  // A slow response can be lost after the server has already committed this turn.
+  const last = session.evaluations.at(-1);
+  if (last?.questionId === questionId && last.answer === answer) return answerResult(session, last);
   const current = session.questions.at(-1);
   if (!current || current.id !== questionId || session.completedAt) throw new HttpError(409, "This question is no longer active.");
   const { evaluation, next } = await evaluate(session, current, answer, "");
@@ -82,12 +95,7 @@ export async function answerExam(sessionId: string, questionId: string, answer: 
   if (next) session.questions.push(next);
   else finalize(snapshot.data, session);
   if (!(await saveProgress(owner, snapshot, session, questionId))) throw new HttpError(409, "The workspace changed. Retry your answer.");
-  return {
-    completed: !next,
-    nextQuestion: next ? examQuestion(session, next) : null,
-    feedback: examFeedback(evaluation),
-    isSimulated: session.mode === "simulation",
-  };
+  return answerResult(session, evaluation);
 }
 
 function finalize(data: Awaited<ReturnType<typeof readWorkspace>>["data"], session: VivaSession) {

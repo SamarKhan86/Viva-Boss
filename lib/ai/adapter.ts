@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/lib/api";
 import { evaluate, generate, generateRemaining } from "@/lib/ai/examiner";
-import { turnDeadline } from "@/lib/ai/providers";
+import { Fault } from "@/lib/viva/error";
 import { levels, type Difficulty, type Evaluation, type Source, type State } from "@/types/examiner";
 import type { AnswerEvaluation, Question, VivaSession } from "@/types/viva";
 
@@ -72,7 +72,7 @@ export async function prepareQuestions(session: VivaSession, material: string): 
   }));
 }
 
-async function nextQuestion(session: VivaSession, material: string, difficulty: Difficulty, deadline?: number) {
+async function nextQuestion(session: VivaSession, material: string, difficulty: Difficulty) {
   if (session.upcoming?.length) {
     const distance = (q: Question) => Math.abs(levels.indexOf(q.difficulty ?? difficulty) - levels.indexOf(difficulty));
     const best = session.upcoming.reduce((a, b) => distance(b) < distance(a) ? b : a);
@@ -82,21 +82,24 @@ async function nextQuestion(session: VivaSession, material: string, difficulty: 
   }
   const result = await generate(stateFor(session, null, difficulty), {
     sources: generationSources(sourcesFor(material), session.evaluations.length),
-  }, deadline);
+  });
   session.examinerPlan = result.plan;
   session.examinerDifficulty = difficulty;
   return { id: randomUUID(), topic: result.concept, prompt: result.text, difficulty, sourceChunk: result.source?.chunk };
 }
 
-function examinerUnavailable() {
+function examinerUnavailable(error: unknown) {
+  if (error instanceof Fault && error.message === "ai_timeout") {
+    return new HttpError(504, "The AI examiner timed out. Retry to continue this viva.");
+  }
   return new HttpError(502, "The AI examiner did not respond. Retry or start a simulated practice session.");
 }
 
 export async function firstLiveQuestion(session: VivaSession, material: string) {
   try {
     return await nextQuestion(session, material, difficultyMap[session.config.difficulty]);
-  } catch {
-    throw examinerUnavailable();
+  } catch (error) {
+    throw examinerUnavailable(error);
   }
 }
 
@@ -104,8 +107,7 @@ export async function evaluateLive(session: VivaSession, question: Question, ans
   try {
     const difficulty = question.difficulty ?? session.examinerDifficulty ?? difficultyMap[session.config.difficulty];
     const sources = sourcesFor(material).filter(({ chunk }) => chunk === question.sourceChunk);
-    const deadline = turnDeadline();
-    const assessment = await evaluate(stateFor(session, question, difficulty), { sources }, answer, deadline);
+    const assessment = await evaluate(stateFor(session, question, difficulty), { sources }, answer);
     const evaluation: AnswerEvaluation = {
       questionId: question.id,
       answer,
@@ -126,12 +128,12 @@ export async function evaluateLive(session: VivaSession, question: Question, ans
       },
     };
     const updated = { ...session, evaluations: [...session.evaluations, evaluation] };
-    const next = needsNext ? await nextQuestion(updated, material, assessment.recommendedDifficulty, deadline) : null;
+    const next = needsNext ? await nextQuestion(updated, material, assessment.recommendedDifficulty) : null;
     session.examinerPlan = updated.examinerPlan;
     session.examinerDifficulty = next?.difficulty ?? assessment.recommendedDifficulty;
     session.upcoming = next ? updated.upcoming : undefined;
     return { evaluation, next };
-  } catch {
-    throw examinerUnavailable();
+  } catch (error) {
+    throw examinerUnavailable(error);
   }
 }

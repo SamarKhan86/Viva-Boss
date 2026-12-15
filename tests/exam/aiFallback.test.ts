@@ -118,10 +118,10 @@ describe("examiner fallback", () => {
       setTimeout(() => reject({ status: 404 }), 4200);
     })).mockImplementationOnce(hanging);
     const result = expect(firstQuestion(session(), "")).rejects.toThrow(/Retry/);
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(9200);
     await result;
     expect(console.warn).toHaveBeenLastCalledWith(expect.stringContaining(
-      "Groq=failed http=none code=ai_timeout elapsedMs=800",
+      "Groq=failed http=none code=ai_timeout elapsedMs=5000",
     ));
     expect(create).toHaveBeenCalledTimes(2);
   });
@@ -161,11 +161,57 @@ describe("examiner fallback", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("does not automatically retry a failed Groq request", async () => {
+  it("does not retry unrelated Groq errors", async () => {
     create.mockRejectedValueOnce({ status: 503 })
-      .mockRejectedValueOnce({ status: 400, code: "json_validate_failed" });
+      .mockRejectedValueOnce({ status: 400, code: "invalid_request_error" });
     await expect(firstQuestion(session(), "")).rejects.toThrow(/Retry/);
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("recovers a Gemini timeout and Groq schema rejection without replaying the answer", async () => {
+    const viva = session();
+    const first = { id: "q1", prompt: question.text, topic: "Joins" };
+    viva.questions.push(first);
+    viva.upcoming = [{ id: "q2", prompt: "What is a null?", topic: "Nulls" }];
+    create.mockImplementationOnce(hanging)
+      .mockRejectedValueOnce({ status: 400, code: "json_validate_failed", message: "private generation" })
+      .mockResolvedValueOnce(reply(grade));
+    const result = evaluate(viva, first, "private answer", "");
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(result).resolves.toMatchObject({ evaluation: { verdict: "correct" }, next: { id: "q2" } });
+    expect(create).toHaveBeenCalledTimes(3);
+    const [, [strict, options], [recovery, retryOptions]] = create.mock.calls;
+    expect(strict.response_format.json_schema.strict).toBe(true);
+    expect(recovery.response_format).toEqual({ type: "json_object" });
+    expect(recovery.messages[0].content).toContain(JSON.stringify(strict.response_format.json_schema.schema));
+    expect(recovery.messages[1]).toEqual(strict.messages[1]);
+    expect(retryOptions.signal).toBe(options.signal);
+    const logs = vi.mocked(console.warn).mock.calls.flat().join("\n");
+    expect(logs).toContain("Groq=retrying http=400 code=json_validate_failed");
+    expect(logs).not.toContain("private");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps the original Groq deadline during format recovery", async () => {
+    create.mockRejectedValueOnce({ status: 503 })
+      .mockImplementationOnce(() => new Promise((_, reject) => {
+        setTimeout(() => reject({ status: 400, code: "json_validate_failed" }), 4000);
+      })).mockImplementationOnce(hanging);
+    const result = expect(firstQuestion(session(), "")).rejects.toMatchObject({ status: 504 });
+    await vi.advanceTimersByTimeAsync(5000);
+    await result;
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(create.mock.calls[2][1].signal.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects unsupported evidence even when recovering in JSON object mode", async () => {
+    create.mockRejectedValueOnce({ status: 503 })
+      .mockRejectedValueOnce({ status: 400, error: { code: "json_validate_failed" } })
+      .mockResolvedValueOnce(reply({ ...question, chunk: 0, evidence: "invented" }));
+    await expect(firstQuestion(session(), "SQL notes")).rejects.toThrow(/Retry/);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(console.warn).toHaveBeenLastCalledWith(expect.stringContaining("code=invalid_schema"));
   });
 
   it("returns to Gemini for the follow-up after Groq handles a grading failure", async () => {
@@ -182,7 +228,45 @@ describe("examiner fallback", () => {
     expect(viva.examinerDifficulty).toBe("medium");
   });
 
-  it("shares a five-second deadline between grading and generation without mutating the session", async () => {
+  it("falls back after five seconds and starts the next prepared question's grading with Gemini again", async () => {
+    const viva = session();
+    const first = { id: "q1", prompt: question.text, topic: "Joins" };
+    const second = { id: "q2", prompt: "What is a null?", topic: "Nulls" };
+    viva.questions.push(first);
+    viva.upcoming = [second];
+    create.mockImplementationOnce(hanging)
+      .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(reply(grade)), 1180)))
+      .mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValueOnce(reply(grade));
+
+    const pending = evaluate(viva, first, "My first answer", "");
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(create).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(create.mock.calls[1][1].signal.aborted).toBe(false);
+    expect(create.mock.calls[1][0].messages).toEqual(create.mock.calls[0][0].messages);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(
+      "operation=grading Gemini=failed http=none code=ai_timeout elapsedMs=5000 Groq=calling",
+    ));
+    await vi.advanceTimersByTimeAsync(1180);
+    const graded = await pending;
+    expect(graded.next).toEqual(second);
+    expect(graded.evaluation.answer).toBe("My first answer");
+    expect(console.info).toHaveBeenCalledWith(expect.stringContaining("Groq=success elapsedMs=1180"));
+
+    viva.evaluations.push(graded.evaluation);
+    viva.questions.push(second);
+    const final = await evaluate(viva, second, "My second answer", "");
+    expect(final.next).toBeNull();
+    expect(client.mock.calls.map(([options]) => options.apiKey)).toEqual([
+      "test-primary", "test-backup", "test-primary", "test-backup",
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives each follow-up provider five seconds and leaves the session intact if both time out", async () => {
     const viva = session();
     const first = { id: "q", prompt: question.text, topic: "Joins" };
     viva.questions.push(first);
@@ -190,17 +274,21 @@ describe("examiner fallback", () => {
     create.mockImplementationOnce(() => new Promise((resolve) => {
       setTimeout(() => resolve(reply(grade)), 1200);
     })).mockImplementation(hanging);
-    const result = expect(evaluate(viva, first, "An answer", "")).rejects.toMatchObject({ status: 502 });
-    await vi.advanceTimersByTimeAsync(5000);
+    const result = expect(evaluate(viva, first, "An answer", "")).rejects.toMatchObject({
+      status: 504, message: expect.stringContaining("timed out"),
+    });
+    await vi.advanceTimersByTimeAsync(11200);
     await result;
     expect(viva).toEqual(original);
-    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenCalledTimes(3);
     expect(create.mock.calls[1][1].signal.aborted).toBe(true);
-    expect(client.mock.calls.every(([options]) => options.apiKey === "test-primary")).toBe(true);
+    expect(create.mock.calls[2][1].signal.aborted).toBe(true);
+    expect(client.mock.calls.map(([options]) => options.apiKey)).toEqual(["test-primary", "test-primary", "test-backup"]);
     expect(console.info).toHaveBeenCalledWith(expect.stringContaining("operation=grading Gemini=success elapsedMs=1200"));
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(
-      "operation=follow_up Gemini=failed http=none code=ai_timeout elapsedMs=3800 Groq=skipped reason=deadline_exhausted",
+      "operation=follow_up Gemini=failed http=none code=ai_timeout elapsedMs=5000 Groq=calling",
     ));
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("offers a retry when both providers fail and keeps explicit simulation available", async () => {

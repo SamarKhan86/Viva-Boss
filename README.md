@@ -8,9 +8,11 @@ Turn one lab topic into a mock viva. **Viva-Boss** is an adaptive, voice-enabled
 
 ## AI Viva Engine (API-Key Powered)
 
-The server-side examiner starts with Gemini (`gemini-3.5-flash-lite` by default). During a live turn, only a Gemini HTTP error (4xx or 5xx) triggers a single fallback attempt with Groq (`openai/gpt-oss-20b`), if configured. The next request starts with Gemini again.
+The server-side examiner starts each live question and grading request with Gemini (`gemini-3.5-flash-lite` by default). If Gemini returns an HTTP error (4xx or 5xx) or takes more than five seconds, the server tries Groq (`openai/gpt-oss-20b`), if configured. Groq gets its own five seconds. The next request starts with Gemini again.
 
-Grading, follow-up generation and any fallback share a five-second AI deadline. Slow responses, local timeouts and invalid content in successful responses never trigger Groq. During fallback, Groq may receive answers and relevant study excerpts.
+If Groq rejects the structured output with HTTP 400 `json_validate_failed`, the server retries that step once in JSON object mode within the same five-second deadline. The log shows `Groq=retrying`. Both formats must pass the same local validation. Repeating the most recently saved answer with the same question ID and text returns the saved result without grading it again.
+
+A prepared question only needs a grading request. When no prepared question is available, generating a follow-up gets a separate time budget. Invalid content in successful responses never triggers Groq. During fallback, Groq may receive answers and relevant study excerpts.
 
 - **Question preparation.** Once the first question is delivered, Gemini prepares the remaining questions in one background request. This request never calls Groq. The server keeps the questions private and picks the closest available difficulty after grading each answer. If preparation fails or the queue runs out, the examiner generates the next question on demand.
 - **Source-Grounded Probing:** When study materials (PDF, TXT, or code) are uploaded, questions and grading are pinned to retrieved source chunks.

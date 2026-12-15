@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ReactLenis } from 'lenis/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveExamWorkspace } from '@/components/exam/LiveExamWorkspace';
 import { loadSessionSnapshot } from '@/lib/voice/sessionStorage';
@@ -67,6 +68,42 @@ describe('LiveExamWorkspace', () => {
     expect(await screen.findByText(/fullscreen was blocked/i)).toBeVisible();
     expect(api).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /start in fullscreen/i })).toBeEnabled();
+  });
+
+  it('leaves wheel scrolling in the fullscreen room to the browser when root Lenis is enabled', async () => {
+    render(
+      <ReactLenis root autoRaf={false}>
+        <LiveExamWorkspace initialConfig={practiceConfig} />
+      </ReactLenis>,
+    );
+    start();
+    const question = await screen.findByText(/Question 1/i);
+    expect(fullscreen).toContainElement(question);
+    const wheel = () => new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 180 });
+    // Verify the global listener is actually intercepting ordinary page scroll.
+    expect(fireEvent(document.body, wheel())).toBe(false);
+    expect(fireEvent(question, wheel())).toBe(true);
+    expect(fireEvent(screen.getByLabelText('Your answer'), wheel())).toBe(true);
+  });
+
+  it('shows the timeout above a scrolled answer, then retries the same answer in the same viva', async () => {
+    const question = { id: 'q1', index: 0, text: 'Explain TCP.', difficulty: 'easy' };
+    api.mockResolvedValueOnce(Response.json({ sessionId: 'server', question }))
+      .mockResolvedValueOnce(Response.json({ error: 'The AI examiner timed out. Retry to continue this viva.' }, { status: 504 }))
+      .mockResolvedValueOnce(Response.json({ nextQuestion: { ...question, id: 'q2', index: 1, text: 'Explain UDP.' } }));
+    render(<LiveExamWorkspace initialConfig={{ ...practiceConfig, useMockApi: false }} />);
+    start();
+    await screen.findByText('Explain TCP.');
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'A reliable connection' } });
+    fullscreen!.scrollTop = 300;
+    fireEvent.click(screen.getByRole('button', { name: /submit answer/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/timed out/i);
+    expect(fullscreen!.scrollTop).toBe(0);
+    expect(screen.getByLabelText('Your answer')).toHaveValue('A reliable connection');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText('Explain UDP.');
+    expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/viva/start', '/api/viva/answer', '/api/viva/answer']);
+    expect(api.mock.calls[2][1]?.body).toEqual(api.mock.calls[1][1]?.body);
   });
 
   it('locks on browser exit and ends only once after confirmation', async () => {

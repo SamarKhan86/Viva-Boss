@@ -63,7 +63,7 @@ const STATE_META: Record<
     waveformMode: 'idle',
   },
   error: {
-    label: 'Connection error',
+    label: 'Retry needed',
     ringClass: 'border-red-500/60 bg-red-500/10 text-red-300',
     badgeClass: 'border-red-500/40 bg-red-500/10 text-red-300',
     waveformMode: 'idle',
