@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { turnDeadline, withFallback } from "./providers";
+import { turnDeadline, withFallback, type ExaminerOperation } from "./providers";
 import { z } from "zod";
 import {
   levels,
@@ -62,15 +62,15 @@ async function ask<T extends z.ZodType>(
   instruction: string,
   data: unknown,
   deadline: number,
-  background = false,
+  operation: ExaminerOperation,
 ): Promise<z.output<T>> {
   const { subject, topic, personality, misconceptions } = s.settings;
-  const response = await withFallback(deadline, async (provider, signal) => {
+  return withFallback(operation, deadline, async (provider, signal) => {
     const client = new OpenAI({ apiKey: provider.key, baseURL: provider.baseURL, maxRetries: 0 });
-    return client.chat.completions.create({
+    const response = await client.chat.completions.create({
       model: provider.model,
       reasoning_effort: provider.effort,
-      max_completion_tokens: background ? 6000 : 1600,
+      max_completion_tokens: operation === "prepare_questions" ? 6000 : 1600,
       messages: [
         {
           role: "system",
@@ -104,11 +104,20 @@ async function ask<T extends z.ZodType>(
         },
       },
     }, { signal });
-  }, !background);
-  const choice = response.choices[0];
-  if (!choice || choice.finish_reason !== "stop" || choice.message.refusal || !choice.message.content)
-    throw new Fault(502, "incomplete_response");
-  return schema.parse(JSON.parse(choice.message.content));
+    const choice = response.choices?.[0];
+    if (choice?.message?.refusal) throw new Fault(502, "model_refusal");
+    if (!choice || choice.finish_reason !== "stop" || !choice.message?.content)
+      throw new Fault(502, "incomplete_response");
+    let content: unknown;
+    try {
+      content = JSON.parse(choice.message.content);
+    } catch {
+      throw new Fault(502, "invalid_json");
+    }
+    const parsed = schema.safeParse(content);
+    if (!parsed.success) throw new Fault(502, "invalid_schema");
+    return parsed.data;
+  });
 }
 export async function evaluate(s: State, ctx: Context, answer: string, deadline = turnDeadline()) {
   const result = await ask(
@@ -118,6 +127,7 @@ export async function evaluate(s: State, ctx: Context, answer: string, deadline 
     "Grade only this answer to this question. Accept equivalent reasoning, terminology and correct alternatives. Score each criterion independently from 0 (absent or wrong) to 100 (fully demonstrated). Distinguish omissions from explicit misconceptions. Provide specific constructive feedback and an improved correct answer.",
     { question: s.current, answer },
     deadline,
+    "grading",
   );
   return score(result, s.difficulty);
 }
@@ -154,7 +164,7 @@ export async function generateRemaining(s: State, ctx: Context, first: string, c
     `Prepare exactly ${count} distinct oral questions for the rest of this viva. The first question has already been asked. Never repeat or rephrase it or another question. Each question must stand alone and end with one question mark. Do not include answers, hints, or assume prior answers. Cover the planned concepts and vary reasoning, application and edge cases. Start near the requested difficulty and include easier and harder options where appropriate. If sources exist, cite the supporting chunk number and copy a short exact evidence substring for each question.`,
     { first, plan: s.plan },
     Date.now() + 25_000,
-    true,
+    "prepare_questions",
   );
   const seen = new Set([normalizePrompt(first)]);
   const questions: (z.infer<typeof candidate> | z.infer<typeof groundedCandidate>)[] = batch.questions;
@@ -197,6 +207,7 @@ export async function generate(s: State, ctx: Context, deadline = turnDeadline()
       ].slice(-8),
     },
     deadline,
+    previous.length ? "follow_up" : "first_question",
   );
   return { ...q, source: "chunk" in q ? ctx.sources.find((c) => c.chunk === q.chunk) : undefined };
 }

@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-primary");
   vi.stubEnv("GROQ_API_KEY", "test-backup");
   vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "info").mockImplementation(() => {});
   stored = { revision: null, data: { sessions: [], reports: [], materials: [] } };
   after.mockClear();
   create.mockReset().mockResolvedValueOnce(reply(first));
@@ -80,6 +81,9 @@ it("uses on-demand generation if the Gemini batch fails without spending Groq qu
   const start = await startExam(config);
   create.mockRejectedValueOnce({ status: 503 });
   await runBackground();
+  expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(
+    /operation=prepare_questions Gemini=failed http=503 .*Groq=skipped reason=background_only/,
+  ));
   expect(create).toHaveBeenCalledTimes(2);
   create.mockResolvedValueOnce(reply(grade)).mockResolvedValueOnce(reply({ ...first, text: medium.text }));
   const result = await answerExam(start.sessionId, start.question.id, "Answer");

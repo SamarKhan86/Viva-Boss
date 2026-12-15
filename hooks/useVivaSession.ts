@@ -18,6 +18,7 @@ import {
 } from '@/lib/voice/vivaApi';
 import type {
   ExamState,
+  FinishVivaRequest,
   VivaConfig,
   VivaFeedback,
   VivaHistoryItem,
@@ -44,6 +45,7 @@ export interface UseVivaSessionResult {
   elapsedSeconds: number;
   isSimulatedMode: boolean;
   isSubmitting: boolean;
+  isEnding: boolean;
   networkError: string | null;
   recoveredFromRefresh: boolean;
   speechRecognition: ReturnType<typeof useSpeechRecognition>;
@@ -51,13 +53,16 @@ export interface UseVivaSessionResult {
   startExam: (overrideMock?: boolean) => Promise<void>;
   submitAnswer: () => Promise<void>;
   skipCurrentQuestion: () => Promise<void>;
-  endExamEarly: () => Promise<void>;
+  endExamEarly: () => void;
   repeatQuestion: () => void;
   retryLastAction: () => Promise<void>;
   switchToSimulatedMode: () => Promise<void>;
 }
 
-export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult {
+export function useVivaSession(
+  initialConfig: VivaConfig,
+  { started = true, exitPending = false } = {}
+): UseVivaSessionResult {
   const router = useRouter();
   const [config, setConfig] = useState<VivaConfig>(initialConfig);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -77,6 +82,9 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [recoveredFromRefresh, setRecoveredFromRefresh] = useState(false);
+  const [finishReason, setFinishReason] = useState<FinishVivaRequest['reason'] | null>(null);
+  const endingRef = useRef(false);
+  const finishStartedRef = useRef(false);
 
   const submittingRef = useRef(false);
   const questionStartElapsedRef = useRef(0);
@@ -96,7 +104,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
 
   const speechRecognition = useSpeechRecognition({
     language,
-    disabled: speechSynthesis.isSpeaking || isSubmitting || examState === 'completed',
+    disabled: !started || exitPending || !!finishReason || speechSynthesis.isSpeaking || isSubmitting || examState === 'completed',
     onTranscriptChange: (combined) => {
       setAnswerDraftState(combined);
     },
@@ -107,6 +115,15 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
   const syncManualEdit = speechRecognition.syncManualEdit;
   const speakText = speechSynthesis.speak;
   const stopSpeaking = speechSynthesis.stop;
+  const exitPendingRef = useRef(exitPending);
+
+  useEffect(() => {
+    exitPendingRef.current = exitPending;
+    if (exitPending) {
+      stopListening();
+      stopSpeaking();
+    }
+  }, [exitPending, stopListening, stopSpeaking]);
 
   const setAnswerDraft = useCallback(
     (text: string) => {
@@ -127,6 +144,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
 
   const narrateQuestion = useCallback(
     (questionText: string) => {
+      if (exitPendingRef.current) return;
       // Echo-prevention interlock: always stop microphone before narrating
       stopListening();
       void speakText(questionText);
@@ -171,7 +189,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
 
   // Persist active session state (never raw audio)
   useEffect(() => {
-    if (!sessionId || !currentQuestion || examState === 'completed') {
+    if (!sessionId || !currentQuestion || endingRef.current || examState === 'completed') {
       return;
     }
     saveSessionSnapshot({
@@ -187,29 +205,36 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     });
   }, [config, currentQuestion, elapsedSeconds, examState, history, isSimulatedMode, remainingSeconds, sessionId]);
 
-  const completeAndRedirect = useCallback(
-    async (
-      activeSessionId: string,
-      reason: 'completed' | 'ended_early' | 'time_expired',
-      useMock: boolean
-    ) => {
-      speechRecognition.stopListening();
-      speechSynthesis.stop();
-      setExamState('processing');
+  // Lock immediately. A pending start or answer must settle before we finalize its report.
+  const requestFinish = useCallback((reason: FinishVivaRequest['reason']) => {
+    if (endingRef.current) return;
+    endingRef.current = true;
+    clearSessionSnapshot();
+    stopListening();
+    stopSpeaking();
+    setNetworkError(null);
+    setExamState('processing');
+    setFinishReason(reason);
+  }, [stopListening, stopSpeaking]);
 
+  useEffect(() => {
+    if (!finishReason || isSubmitting || finishStartedRef.current) return;
+    finishStartedRef.current = true;
+    if (!sessionId) {
+      setExamState('completed');
+      return;
+    }
+    const finish = async () => {
+      setNetworkError(null);
+      setExamState('processing');
       try {
         const result = await finishVivaSession(
-          {
-            sessionId: activeSessionId,
-            reason,
-            totalTimeSpentSeconds: elapsedSeconds,
-          },
-          useMock
+          { sessionId, reason: finishReason, totalTimeSpentSeconds: elapsedSeconds },
+          useMockApi
         );
         setExamState('completed');
-        clearSessionSnapshot();
-        if (useMock) saveSimReport(buildSimReport(activeSessionId, config, reportHistoryRef.current, elapsedSeconds));
-        const reportPath = sanitizeReportUrl(result.reportUrl, activeSessionId);
+        if (useMockApi) saveSimReport(buildSimReport(sessionId, config, reportHistoryRef.current, elapsedSeconds));
+        const reportPath = sanitizeReportUrl(result.reportUrl, sessionId);
         router.push(reportPath);
       } catch (err) {
         const message =
@@ -219,14 +244,16 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         setNetworkError(message);
         setExamState('error');
       }
-    },
-    [config, elapsedSeconds, router, speechRecognition, speechSynthesis]
-  );
+    };
+    lastActionRef.current = finish;
+    void finish();
+  }, [config, elapsedSeconds, finishReason, isSubmitting, router, sessionId, useMockApi]);
 
   const startExam = useCallback(
     async (overrideMock?: boolean) => {
       const useMock = overrideMock ?? useMockApi;
       const runStart = async () => {
+        if (endingRef.current || submittingRef.current) return;
         setNetworkError(null);
         setExamState('processing');
         setIsSubmitting(true);
@@ -235,6 +262,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         try {
           const response = await startVivaSession({ config: { ...config, language } }, useMock);
           setSessionId(response.sessionId);
+          if (endingRef.current) return;
           setCurrentQuestion(response.question);
           setHistory([]);
           reportHistoryRef.current = [];
@@ -248,6 +276,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
           setExamState('waiting');
           narrateQuestion(response.question.text);
         } catch (err) {
+          if (endingRef.current) return;
           const message =
             err instanceof VivaApiError
               ? err.message
@@ -276,6 +305,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     }
 
     const runSubmit = async () => {
+      if (endingRef.current || submittingRef.current) return;
       submittingRef.current = true;
       setIsSubmitting(true);
       setNetworkError(null);
@@ -318,14 +348,16 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         speechRecognition.resetTranscript('');
         questionStartElapsedRef.current = elapsedSeconds;
 
+        if (endingRef.current) return;
         if (response.completed || !response.nextQuestion) {
-          await completeAndRedirect(sessionId, 'completed', useMockApi);
+          requestFinish('completed');
         } else {
           setCurrentQuestion(response.nextQuestion);
           setExamState('waiting');
           narrateQuestion(response.nextQuestion.text);
         }
       } catch (err) {
+        if (endingRef.current) return;
         const message =
           err instanceof VivaApiError
             ? err.message
@@ -342,7 +374,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     await runSubmit();
   }, [
     answerDraft,
-    completeAndRedirect,
+    requestFinish,
     config.mode,
     currentQuestion,
     elapsedSeconds,
@@ -359,6 +391,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     }
 
     const runSkip = async () => {
+      if (endingRef.current || submittingRef.current) return;
       submittingRef.current = true;
       setIsSubmitting(true);
       setNetworkError(null);
@@ -397,14 +430,16 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
         speechRecognition.resetTranscript('');
         questionStartElapsedRef.current = elapsedSeconds;
 
+        if (endingRef.current) return;
         if (response.completed || !response.nextQuestion) {
-          await completeAndRedirect(sessionId, 'completed', useMockApi);
+          requestFinish('completed');
         } else {
           setCurrentQuestion(response.nextQuestion);
           setExamState('waiting');
           narrateQuestion(response.nextQuestion.text);
         }
       } catch (err) {
+        if (endingRef.current) return;
         const message =
           err instanceof VivaApiError
             ? err.message
@@ -420,7 +455,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     lastActionRef.current = runSkip;
     await runSkip();
   }, [
-    completeAndRedirect,
+    requestFinish,
     config.mode,
     currentQuestion,
     elapsedSeconds,
@@ -431,23 +466,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     speechSynthesis,
   ]);
 
-  const endExamEarly = useCallback(async () => {
-    if (!sessionId || submittingRef.current) {
-      speechRecognition.stopListening();
-      speechSynthesis.stop();
-      clearSessionSnapshot();
-      setExamState('completed');
-      return;
-    }
-    submittingRef.current = true;
-    setIsSubmitting(true);
-    try {
-      await completeAndRedirect(sessionId, 'ended_early', useMockApi);
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  }, [completeAndRedirect, useMockApi, sessionId, speechRecognition, speechSynthesis]);
+  const endExamEarly = useCallback(() => requestFinish('ended_early'), [requestFinish]);
 
   const repeatQuestion = useCallback(() => {
     if (currentQuestion) {
@@ -469,26 +488,23 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
 
   // Countdown examination timer
   useEffect(() => {
-    if (!sessionId || !currentQuestion || examState === 'completed' || examState === 'error') {
+    if (!started || finishReason || !sessionId || !currentQuestion || examState === 'error') {
       return;
     }
 
     const interval = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          void completeAndRedirect(sessionId, 'time_expired', useMockApi);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemainingSeconds((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [completeAndRedirect, currentQuestion, examState, useMockApi, sessionId]);
+  }, [started, currentQuestion, examState, finishReason, sessionId]);
+
+  useEffect(() => {
+    if (remainingSeconds === 0 && sessionId) requestFinish('time_expired');
+  }, [remainingSeconds, requestFinish, sessionId]);
 
   // Stop microphone and speech playback when leaving the page or unmounting
   useEffect(() => {
@@ -520,6 +536,7 @@ export function useVivaSession(initialConfig: VivaConfig): UseVivaSessionResult 
     elapsedSeconds,
     isSimulatedMode,
     isSubmitting,
+    isEnding: !!finishReason,
     networkError,
     recoveredFromRefresh,
     speechRecognition,

@@ -2,6 +2,8 @@
 
 Students can type answers if their browser lacks speech recognition or they prefer to keep the microphone off.
 
+The live room at `/viva` uses the native pointer and requires fullscreen in both modes. Moving to the top center brings up an exit prompt. If the browser exits fullscreen first, the questions stay hidden until you return to fullscreen or choose **End viva**. The timer keeps running during the prompt. The separate `/practice` page works without fullscreen.
+
 ## Support Matrix
 
 | Browser | Speech Recognition (`en-US`, `en-IN`, `hi-IN`) | Speech Synthesis (AI Voice) | Fullscreen API | Fallback Behavior |

@@ -36,6 +36,7 @@ describe("examiner fallback", () => {
     vi.stubEnv("GEMINI_API_KEY", "test-primary");
     vi.stubEnv("GROQ_API_KEY", "test-backup");
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
     create.mockReset();
     client.mockClear();
   });
@@ -52,6 +53,9 @@ describe("examiner fallback", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(create).toHaveBeenCalledTimes(1);
     expect(client).toHaveBeenCalledWith(expect.objectContaining({ apiKey: "test-primary" }));
+    expect(console.info).toHaveBeenCalledWith(expect.stringContaining(
+      "operation=first_question Gemini=success elapsedMs=0 Groq=not_needed",
+    ));
   });
 
   it.each([404, 429, 503])("calls Groq after Gemini returns HTTP %i and keeps the session in AI mode", async (status) => {
@@ -86,6 +90,57 @@ describe("examiner fallback", () => {
     await vi.advanceTimersByTimeAsync(1);
     await expect(result).resolves.toMatchObject({ prompt: question.text });
     expect(create).toHaveBeenCalledTimes(2);
+    const failure = String(vi.mocked(console.warn).mock.calls[0][0]);
+    expect(failure).toContain("Gemini=failed http=503 code=http_error elapsedMs=3000 Groq=calling");
+    const prefix = failure.split(" Gemini=")[0];
+    expect(prefix).toMatch(/^\[examiner\] id=[a-f0-9]{8} operation=first_question$/);
+    expect(console.info).toHaveBeenCalledWith(`${prefix} Groq=success elapsedMs=0`);
+  });
+
+  it("reports the duration of each failed attempt without leaking request or response content", async () => {
+    create.mockImplementationOnce(() => new Promise((_, reject) => {
+      setTimeout(() => reject({ status: 503, error: { status: "UNAVAILABLE" }, message: "secret notes" }), 120);
+    })).mockImplementationOnce(() => new Promise((_, reject) => {
+      setTimeout(() => reject({ status: 429, code: "rate_limit_exceeded", message: "secret answer" }), 310);
+    }));
+    const result = expect(firstQuestion(session(), "secret notes")).rejects.toThrow(/Retry/);
+    await vi.advanceTimersByTimeAsync(430);
+    await result;
+    const logs = vi.mocked(console.warn).mock.calls.flat().join("\n");
+    expect(logs).toContain("Gemini=failed http=503 code=UNAVAILABLE elapsedMs=120 Groq=calling");
+    expect(logs).toContain("Groq=failed http=429 code=rate_limit_exceeded elapsedMs=310");
+    expect(logs).not.toMatch(/secret|test-primary|test-backup|SQL/);
+    expect(console.info).not.toHaveBeenCalled();
+  });
+
+  it("logs a Groq timeout separately from the Gemini HTTP error", async () => {
+    create.mockImplementationOnce(() => new Promise((_, reject) => {
+      setTimeout(() => reject({ status: 404 }), 4200);
+    })).mockImplementationOnce(hanging);
+    const result = expect(firstQuestion(session(), "")).rejects.toThrow(/Retry/);
+    await vi.advanceTimersByTimeAsync(5000);
+    await result;
+    expect(console.warn).toHaveBeenLastCalledWith(expect.stringContaining(
+      "Groq=failed http=none code=ai_timeout elapsedMs=800",
+    ));
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("explains why an HTTP error did not trigger an unconfigured backup", async () => {
+    vi.stubEnv("GROQ_API_KEY", "");
+    create.mockRejectedValueOnce({ status: 503 });
+    await expect(firstQuestion(session(), "")).rejects.toThrow(/Retry/);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Groq=skipped reason=missing_key"));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("attributes an invalid fallback response to Groq without logging model content", async () => {
+    create.mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({ choices: [{ finish_reason: "stop", message: { content: "private response" } }] });
+    await expect(firstQuestion(session(), "")).rejects.toThrow(/Retry/);
+    expect(console.warn).toHaveBeenLastCalledWith(expect.stringContaining("Groq=failed http=none code=invalid_json"));
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain("private response");
+    expect(console.info).not.toHaveBeenCalled();
   });
 
   it("rejects unsupported evidence without charging a successful HTTP response to Groq", async () => {
@@ -93,6 +148,10 @@ describe("examiner fallback", () => {
     create.mockResolvedValueOnce(reply({ ...question, chunk: 0, evidence: "invented" }));
     await expect(firstQuestion(session(), notes)).rejects.toThrow(/Retry/);
     expect(create).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(
+      "code=invalid_schema elapsedMs=0 Groq=skipped reason=no_http_error",
+    ));
+    expect(console.info).not.toHaveBeenCalled();
   });
 
   it("never uses Groq as the primary provider", async () => {
@@ -138,6 +197,10 @@ describe("examiner fallback", () => {
     expect(create).toHaveBeenCalledTimes(2);
     expect(create.mock.calls[1][1].signal.aborted).toBe(true);
     expect(client.mock.calls.every(([options]) => options.apiKey === "test-primary")).toBe(true);
+    expect(console.info).toHaveBeenCalledWith(expect.stringContaining("operation=grading Gemini=success elapsedMs=1200"));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(
+      "operation=follow_up Gemini=failed http=none code=ai_timeout elapsedMs=3800 Groq=skipped reason=deadline_exhausted",
+    ));
   });
 
   it("offers a retry when both providers fail and keeps explicit simulation available", async () => {

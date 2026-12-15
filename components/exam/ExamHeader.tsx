@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { Maximize2, Minimize2, Power } from 'lucide-react';
+import { Power } from 'lucide-react';
 import type { VivaDifficulty, VivaMode } from '@/types/exam';
 
 export interface ExamHeaderProps {
@@ -14,8 +14,6 @@ export interface ExamHeaderProps {
   difficulty: VivaDifficulty;
   remainingSeconds: number;
   isSimulatedMode: boolean;
-  isFullscreen: boolean;
-  onToggleFullscreen: () => void;
   onRequestEndExam: () => void;
 }
 
@@ -42,8 +40,6 @@ export function ExamHeader({
   difficulty,
   remainingSeconds,
   isSimulatedMode,
-  isFullscreen,
-  onToggleFullscreen,
   onRequestEndExam,
 }: ExamHeaderProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -131,16 +127,6 @@ export function ExamHeader({
           >
             {formatTimer(remainingSeconds)}
           </span>
-
-          <button
-            type="button"
-            onClick={onToggleFullscreen}
-            aria-label={isFullscreen ? 'Exit full-screen mode' : 'Enter full-screen mode'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-amber-500"
-          >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-          </button>
 
           <button
             type="button"

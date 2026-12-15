@@ -19,6 +19,17 @@ Grading, follow-up generation and any fallback share a five-second AI deadline. 
 - **Neural Voice Narration (ElevenLabs + Fallback):** Server-side `/api/speech/tts` uses `ELEVENLABS_API_KEY` (`eleven_flash_v2_5`, default voice `EXAVITQu4vr4xnSDxMaL` / Sarah) with in-memory repeat caching, same-origin enforcement, and per-IP rate limiting, falling back automatically to upgraded browser voices (`Google US English` / `Natural`).
 - **Simulation.** Without a Gemini key, new sessions use labelled simulation. If the AI examiner fails, the live exam offers a retry or a fresh simulated viva. Retrying preserves the current AI session.
 
+### Checking a fallback
+
+Search for `[examiner]` in the terminal running `npm run dev` or in Vercel runtime logs. Match lines by `id` to follow a single operation, including its backup attempt. For example, these two lines show Gemini failing after 120 ms and Groq succeeding in another 310 ms.
+
+```text
+[examiner] id=2de073c9 operation=grading Gemini=failed http=503 code=UNAVAILABLE elapsedMs=120 Groq=calling
+[examiner] id=2de073c9 operation=grading Groq=success elapsedMs=310
+```
+
+`Groq=failed` includes its own error code and elapsed time. `Groq=skipped` gives the reason, and `Groq=not_needed` means Gemini succeeded. `http=none` means there was no HTTP error status, for example when a local deadline expired or the returned JSON was invalid. The logs omit keys, prompts, student answers and raw provider responses.
+
 ---
 
 ## Application Routes
