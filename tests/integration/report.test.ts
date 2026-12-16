@@ -35,3 +35,17 @@ test("reports aggregate answered questions and separate the four dimensions", ()
 test("an unfinished session cannot generate a report", () => {
   assert.throws(() => makeReport({ ...completed, completedAt: undefined }, "report"), /session must be complete/i);
 });
+
+test("overall score uses exactly the four rubric dimensions", () => {
+  const copy = structuredClone(completed);
+  Object.assign(copy.evaluations[0].scores, { experimental: 0 });
+  assert.equal(makeReport(copy, "report").overallScore, 81);
+});
+
+test("invalid rubric values cannot enter a report", () => {
+  for (const score of [NaN, -1, 101]) {
+    const copy = structuredClone(completed);
+    copy.evaluations[0].scores.clarity = score;
+    assert.throws(() => makeReport(copy, "report"), /invalid rubric score/i);
+  }
+});

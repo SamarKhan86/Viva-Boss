@@ -21,6 +21,10 @@ export function makeReport(session: VivaSession, reportId: string): FinalReport 
   const verdicts = { correct: 0, partial: 0, incorrect: 0 };
   const byTopic = new Map<string, number[]>();
   for (const { question, evaluation } of reviews) {
+    if (dimensions.some((key) => {
+      const value = evaluation.scores[key];
+      return !Number.isFinite(value) || value < 0 || value > 100;
+    })) throw new Error("Invalid rubric score.");
     verdicts[evaluation.verdict]++;
     const scores = byTopic.get(question.topic) ?? [];
     scores.push(...dimensions.map((key) => evaluation.scores[key]));
@@ -38,7 +42,7 @@ export function makeReport(session: VivaSession, reportId: string): FinalReport 
     mode: session.mode,
     completedAt: session.completedAt,
     durationSeconds: Math.max(0, Math.round((Date.parse(session.completedAt) - Date.parse(session.startedAt)) / 1000)),
-    overallScore: average(reviews.flatMap(({ evaluation }) => Object.values(evaluation.scores))),
+    overallScore: average(reviews.flatMap(({ evaluation }) => dimensions.map((key) => evaluation.scores[key]))),
     attempted: reviews.length,
     verdicts,
     dimensions: totals,
