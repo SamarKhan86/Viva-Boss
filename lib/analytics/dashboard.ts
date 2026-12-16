@@ -1,5 +1,5 @@
 import type { DashboardData, Revision } from "../../types/frontend";
-import type { FinalReport, StudyMaterial } from "../../types/viva";
+import { dimensions, type FinalReport, type StudyMaterial } from "../../types/viva.ts";
 
 const dayMs = 86_400_000;
 const weekLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -58,8 +58,7 @@ function revisionTopics(reports: FinalReport[]) {
         stat = { topic: question.topic, vivaTopic: report.topic, attempts: 0, total: 0 };
         topics.set(key, stat);
       }
-      const scores = Object.values(evaluation.scores);
-      stat.total += scores.reduce((sum, value) => sum + value, 0) / scores.length;
+      stat.total += dimensions.reduce((sum, key) => sum + evaluation.scores[key], 0) / dimensions.length;
       stat.attempts++;
       if (evaluation.verdict !== "correct" && !stat.revision) {
         stat.revision = {

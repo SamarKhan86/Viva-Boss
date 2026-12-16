@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildDashboard } from "../../lib/analytics/dashboard.ts";
 import { makeReport } from "../../lib/analytics/report.ts";
 import type { AnswerEvaluation, VivaSession } from "../../types/viva.ts";
 
@@ -40,6 +41,17 @@ test("overall score uses exactly the four rubric dimensions", () => {
   const copy = structuredClone(completed);
   Object.assign(copy.evaluations[0].scores, { experimental: 0 });
   assert.equal(makeReport(copy, "report").overallScore, 81);
+});
+
+test("dashboard and report agree on topic scores when one answer has an extra score field", () => {
+  const copy = structuredClone(completed);
+  Object.assign(copy.evaluations[0].scores, { experimental: 0 });
+  const report = makeReport(copy, "report");
+  const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC" });
+  const dashboard = buildDashboard({ reports: [report], materials: [] }, calendar, new Date(report.completedAt));
+
+  assert.equal(report.topics[0].score, 81);
+  assert.equal(dashboard.weakTopics[0].score, report.topics[0].score);
 });
 
 test("invalid rubric values cannot enter a report", () => {
